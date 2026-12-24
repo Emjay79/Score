@@ -32,14 +32,14 @@ let step = 1;
 function go(n) { if (n > step) { step = n; setTimeout(() => [...document.querySelectorAll('#app h2')].pop().scrollIntoView({ behavior: 'smooth' })) } }
 function home() { return homeAll().split('<h2>').slice(0, step + 1).join('<h2>') + (step == 2 ? '<p><button class="go" data-a="ok">Avanti</button></p>' : '') }
 function homeAll() {
-    return `<div class="hero"><h1>Segnapunti arco</h1></div>
+    return `<div class="hero"><h1>Segnapunti Tiro con Arco</h1></div>
 ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>' : ''}
 <h2>Tipo di sessione</h2><div class="row">${['Allenamento', 'Gara'].map(m => `<button data-a="mode" data-v="${m}" aria-pressed="${step > 1 && cfg.mode == m}">${m}</button>`).join('')}</div>
 <h2>Arcieri</h2><div class="row"><label>Partecipanti <input type="number" id="np" min="1" max="12" value="${cfg.names.length}"></label></div>
 <div class="row">${cfg.names.map((n, i) => `<input data-n="${i}" placeholder="Arciere ${i + 1}" value="${esc(n)}">`).join('')}</div>
 <div class="row"><label>Società <input data-c="club" value="${esc(cfg.club ?? '')}"></label></div>
 <h2>Bersaglio</h2><div class="faces">${Object.entries(F).map(([k, f]) => `<button data-a="face" data-v="${k}" aria-pressed="${step > 3 && cfg.face == k}">${face(f)}${f.n}</button>`).join('')}</div>
-<h2>Volée</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+<h2>Volé</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 <label>Frecce <select data-c="per">${[3, 6].map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 <label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
 <p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>
