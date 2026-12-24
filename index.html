@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Segnapunti arco</title>
+<meta name="claude:search" content="Segnapunti per il tiro con l’arco in allenamento o in gara. Si scelgono arcieri, bersaglio e volée, si inseriscono i punti a tasti o toccando il bersaglio e si ottengono score, medie e storico.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1ea;--card:#fff;--ink:#17231d;--mut:#56645c;--line:#b9c2ba;--acc:#1f5c43;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121a16;--card:#1b2620;--ink:#e8eee9;--mut:#9fb0a5;--line:#3c4b42;--acc:#7cc7a2;--on:#0e1813}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121a16;--card:#1b2620;--ink:#e8eee9;--mut:#9fb0a5;--line:#3c4b42;--acc:#7cc7a2;--on:#0e1813}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+h1,h2{font-family:'Barlow Condensed',sans-serif;margin:14px 0 8px;line-height:1.1}
+h1{font-size:2.2rem}h2{font-size:1.4rem}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-height:44px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true],.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+input[type=number]{width:80px}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+.faces button{font-size:.85rem;padding:8px;background:var(--card);color:var(--ink)}
+.faces button[aria-pressed=true]{outline:3px solid var(--acc)}
+.faces svg{width:100%;height:80px}
+#tgt{width:100%;max-height:62vh;touch-action:none;display:block}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{font:700 1.6rem 'Barlow Condensed',sans-serif;min-height:56px;color:#111}
+.slots span{width:42px;height:42px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);font-variant-numeric:tabular-nums;font-size:.9rem}
+td,th{border:1px solid var(--line);padding:5px;text-align:center;white-space:nowrap}
+.mut{color:var(--mut);font-size:.9rem}
+.sign{margin:28px 0;display:flex;gap:24px}.sign div{flex:1;border-top:1px solid var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:12px}
+.sh{background:#fff;color:#000;padding:8px;font:13px/1.25 Arial,Helvetica,sans-serif;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.who p{border-bottom:1px solid #000;margin:6px 0;padding-bottom:2px}
+.sh table{background:#fff;table-layout:fixed;font-size:13px}.sh th,.sh td{border:1px solid #000;height:25px;padding:0}.sh th{background:#e8e8e8}.sh th:first-child{width:9%}.sh .w{width:17%}.sh .nb{background:none;border:0;text-align:right;padding-right:6px}
+.sh th button{all:unset;cursor:pointer;display:block;width:100%;text-decoration:underline}.sh .sign{margin:28px 0 4px;text-align:center}.sh .sign div{border-color:#000}
+@media print{@page{size:A4;margin:7mm}main{max-width:none;padding:0}.grid{grid-template-columns:1fr 1fr;gap:6mm}.sh{padding:0;font-size:11px}.sh th,.sh td{height:6.4mm}.sh .sign{margin-top:8mm}.sh button{text-decoration:none!important}
+:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#888}nav,.noprint{display:none!important}.scroll{overflow:visible}table{font-size:11px}section{break-inside:avoid}}
+/* veste grafica */
+body{font-size:17px}
+nav{background:#14243d;padding:6px;border-radius:40px}
+nav button{flex:1;background:none;border:0;color:#fff;border-radius:30px}
+nav button:active,nav button:hover{background:#ffffff26}
+.hero{position:relative;overflow:hidden;margin:12px 0;padding:34px 20px 30px;border-radius:22px;background:#14243d;color:#fff}
+.hero h1{margin:0;font-size:3.4rem;line-height:.92;max-width:6em;position:relative}
+.hero::after{content:"";position:absolute;width:240px;height:240px;right:-80px;top:-45px;border-radius:50%;background:radial-gradient(closest-side,#ffdf2b 0 20%,#e8403a 20% 40%,#35a7e0 40% 60%,#222 60% 80%,#fff 80% 99%,transparent 100%)}
+h2{font-size:1.6rem;display:flex;align-items:center;gap:8px;margin-top:22px}
+h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:radial-gradient(closest-side,#ffdf2b 0 40%,#e8403a 45% 100%)}
+button,input,select{border-radius:12px;border-width:2px}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid #35a7e0;outline-offset:2px}
+button[aria-pressed=true]{background:#14243d;border-color:#ffdf2b;color:#fff}
+.go{background:#ffdf2b;border-color:#ffdf2b;color:#14243d;font-size:1.15rem;padding:12px 22px}
+.faces button{border-radius:18px}.faces button[aria-pressed=true]{background:var(--card);color:var(--ink);outline:4px solid #ffdf2b;border-color:#14243d}
+.keys button{border-radius:50%;aspect-ratio:1;max-width:84px;width:100%;justify-self:center;border:3px solid #0003;box-shadow:0 3px 0 #0004;font-size:2rem}
+.slots span{width:48px;height:48px;font:700 1.5rem 'Barlow Condensed',sans-serif;background:var(--card)}
+.slots .tot{margin-left:auto;font:700 2.6rem 'Barlow Condensed',sans-serif}
+#tgt{background:radial-gradient(#2f6b4d,#173d2c);border-radius:22px}
+.bar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:10px 0}
+.bar .go{flex:1}
+@media print{nav,.bar{display:none!important}}
+</style></head><body><main>
+<nav><button data-a="home">Nuova sessione</button><button data-a="hist">Storico</button></nav>
+<div id="app"></div></main>
+<script>
+const F={
+a122:{n:'122 cm',d:122,u:6.1,min:1},
+a80:{n:'80 cm',d:80,u:4,min:1},
+a80r:{n:'80 cm ridotto 5-10',d:80,u:4,min:5},
+a40:{n:'40 cm indoor',d:40,u:2,min:1},
+a40t:{n:'40 cm tripla verticale',d:40,u:2,min:6,tri:1},
+c80:{n:'Campagna 80 cm',d:80,u:80/12,min:1,field:1},
+c40:{n:'Campagna 40 cm',d:40,u:40/12,min:1,field:1}};
+const COL=['#fff','#fff','#222','#222','#35a7e0','#35a7e0','#e8403a','#e8403a','#ffdf2b','#ffdf2b'];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let cfg={mode:'Allenamento',names:[''],face:'a122',club:'',ends:12,per:6,input:'tasti',comp:false,dist:'70'};
+let S=load('arco-now',null),hist=load('arco-hist',[]),view='home',msg='',zoom=1,dl=null,ask=null,shown=null;
+if(window.claude?.use)claude.use('downloads').then(d=>{dl=d;render()});
+
+const top_=f=>f.field?6:10, rings=f=>f.field?6:10;
+function circles(f,cy){let h='';const max=rings(f)-f.min+1;
+for(let r=max;r>0;r--){const s=top_(f)+1-r,c=f.field?(s>4?'#ffdf2b':'#222'):COL[s-1];
+h+=`<circle cx="0" cy="${cy}" r="${r}" fill="${c}" stroke="${c=='#222'?'#ddd':'#222'}" stroke-width=".04"/>`}
+return h+`<circle cx="0" cy="${cy}" r=".5" fill="none" stroke="#222" stroke-width=".04"/>`}
+const centers=f=>f.tri?[-11,0,11]:[0];
+function box(f){const r=rings(f)-f.min+1+.7;return f.tri?[-r,-11-r,2*r,22+2*r]:[-r,-r,2*r,2*r]}
+const face=f=>`<svg viewBox="${box(f).join(' ')}">${centers(f).map(y=>circles(f,y)).join('')}</svg>`;
+
+let step=1;
+function go(n){if(n>step){step=n;setTimeout(()=>[...document.querySelectorAll('#app h2')].pop().scrollIntoView({behavior:'smooth'}))}}
+function home(){return homeAll().split('<h2>').slice(0,step+1).join('<h2>')+(step==2?'<p><button class="go" data-a="ok">Avanti</button></p>':'')}
+function homeAll(){return `<div class="hero"><h1>Segnapunti arco</h1></div>
+${S?'<button class="go" data-a="resume">Riprendi la sessione in corso</button>':''}
+<h2>Tipo di sessione</h2><div class="row">${['Allenamento','Gara'].map(m=>`<button data-a="mode" data-v="${m}" aria-pressed="${step>1&&cfg.mode==m}">${m}</button>`).join('')}</div>
+<h2>Arcieri</h2><div class="row"><label>Partecipanti <input type="number" id="np" min="1" max="12" value="${cfg.names.length}"></label></div>
+<div class="row">${cfg.names.map((n,i)=>`<input data-n="${i}" placeholder="Arciere ${i+1}" value="${esc(n)}">`).join('')}</div>
+<div class="row"><label>Società <input data-c="club" value="${esc(cfg.club??'')}"></label></div>
+<h2>Bersaglio</h2><div class="faces">${Object.entries(F).map(([k,f])=>`<button data-a="face" data-v="${k}" aria-pressed="${step>3&&cfg.face==k}">${face(f)}${f.n}</button>`).join('')}</div>
+<h2>Volée</h2><div class="row"><label>Numero <select data-c="ends">${[10,12].map(n=>`<option ${cfg.ends==n?'selected':''}>${n}</option>`).join('')}</select></label>
+<label>Frecce <select data-c="per">${[3,6].map(n=>`<option ${cfg.per==n?'selected':''}>${n}</option>`).join('')}</select></label>
+<label>Distanza (m) <select data-c="dist">${[18,25,40,50,60,70].map(n=>`<option ${cfg.dist==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
+<p><label><input type="checkbox" data-c="comp" ${cfg.comp?'checked':''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>
+<button class="go" data-a="start">Inizia a segnare</button>`}
+
+const val=(a,f)=>a.v=='M'?0:a.v=='X'?top_(f):+a.v;
+const sum=(l,f)=>l.reduce((t,a)=>t+val(a,f),0);
+const avg=(l,f)=>l.length?(sum(l,f)/l.length).toFixed(2).replace('.',','):'–';
+const dots=(l,f)=>l.map(a=>a.x!=null?dot(a.x,a.y+centers(f)[a.s||0],a.o&&a.o!=a.v?'#999':'#19c37d'):'').join('');
+function fix(l,f){l.forEach(a=>a.v=a.o??a.v);if(!f.tri)return;
+for(let g=0;g<l.length;g+=3)[0,1,2].forEach(i=>l.slice(g,g+3).filter(a=>a.s===i&&a.v!='M').sort((a,b)=>val(a,f)-val(b,f)||(a.v=='X')-(b.v=='X')).slice(1).forEach(a=>a.v='M'))}
+const emptyM=(l,f)=>{if(!f.tri)return'';let h='';for(let g=0;g<l.length;g+=3){const t=l.slice(g,g+3),free=[0,1,2].filter(i=>!t.some(a=>a.s===i));
+t.filter(a=>a.o!=null&&a.o!=a.v).forEach((a,k)=>{if(free[k]!=null)h+=`<text x="${g?2:0}" y="${centers(f)[free[k]]+1.3}" text-anchor="middle" font-size="3.8" font-weight="700" fill="#d00" stroke="#fff" stroke-width=".5" paint-order="stroke">M</text>`})}return h};
+const keys=f=>{const k=['X'];for(let s=top_(f);s>=f.min;s--)if(!(s==10&&S.comp&&f.d==40&&!f.field))k.push(s);k.push('M');return k};
+const cur=()=>S.data[S.a][S.e];
+
+function tint(v,f){if(v==null)return'';const s=v=='X'?top_(f):+v,c=v=='M'?'#bbb':f.field?(s>4?'#ffdf2b':'#222'):COL[s-1];return`background:${c};color:${c=='#222'?'#fff':'#111'}`}
+function play(){const f=F[S.face],l=cur();
+return `<h2>${esc(S.names[S.a])}: volée ${S.e+1} di ${S.ends}</h2>
+<div class="row slots">${Array.from({length:S.per},(_,i)=>`<span style="${tint(l[i]?.v,f)}">${l[i]?.v??''}</span>`).join('')}<b class="tot">${sum(l,f)}</b></div>
+<p class="mut">Media freccia ${avg(l,f)}</p>
+<div class="row">${['tasti','bersaglio'].map(t=>`<button data-a="input" data-v="${t}" aria-pressed="${S.input==t}">${t=='tasti'?'Tastierino':'Bersaglio'}</button>`).join('')}
+${S.input=='bersaglio'?`<button data-a="zoom" aria-pressed="${zoom>1}">Ingrandisci</button>`:''}</div>
+${S.input=='tasti'?`<p class="keys">${keys(f).map(k=>{const s=k=='X'?top_(f):k,c=k=='M'?'#bbb':f.field?(s>4?'#ffdf2b':'#222'):COL[s-1];return `<button data-a="key" data-v="${k}" style="background:${c};${c=='#222'?'color:#fff':''}">${k}</button>`}).join('')}</p>`
+:`<p class="mut">Tocca, trascina per correggere e rilascia. Fuori dal bersaglio vale M.</p><svg id="tgt" viewBox="${box(f).map((v,i)=>(v+(i<2?-1:2))/zoom).join(' ')}">${centers(f).map(y=>circles(f,y)).join('')}${dots(l,f)}${emptyM(l,f)}<g id="pre"></g></svg>`}
+<div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length<S.per?'disabled style="opacity:.5"':''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`}
+const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="${.22/zoom**.5}" fill="${c}" stroke="#000" stroke-width=".07"/>`;
+
+function add(v,pos){if(cur().length>=S.per)return;cur().push({v,o:v,...pos});fix(cur(),F[S.face]);store('arco-now',S);render()}
+function point(ev){const s=$('tgt'),p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(s.getScreenCTM().inverse());return p}
+function shot(p){const f=F[S.face],c=centers(f);let i=0;c.forEach((y,j)=>{if(Math.abs(p.y-y)<Math.abs(p.y-c[i]))i=j});
+const x=p.x,y=p.y-c[i],d=Math.hypot(x,y);let s=d<=.5?'X':top_(f)+1-Math.max(1,Math.ceil(d));
+if(s!='X'&&s<f.min)s='M';if(S.comp&&f.d==40&&!f.field&&s==10)s=9;
+return[s,s=='M'&&f.tri?{}:{x,y,s:i}]}
+
+const is18=o=>(o.face=='a40'||o.face=='a40t')&&o.per==3;
+function sheets(o,i,f){let run=0,all=[0,0,0],out='';const n=v=>o.data[i].flat().filter(a=>val(a,f)==v).length;
+for(let st=0;st<o.ends;st+=10){let t=[0,0,0],rows='';
+for(let e=st;e<st+10;e++){const l=o.data[i][e]||[],r=[...l].sort((a,b)=>val(b,f)-val(a,f)||(b.v=='X')-(a.v=='X')),p=sum(l,f),c=v=>l.filter(a=>val(a,f)==v).length,h=l.length;
+run+=p;t[0]+=p;t[1]+=c(10);t[2]+=c(9);
+rows+=`<tr><th>${o===S&&e<o.ends?`<button data-a="edit" data-v="${i},${e}">${e+1}</button>`:e+1}</th>${[0,1,2].map(k=>`<td>${r[k]?.v??''}</td>`).join('')}<td>${h?p:''}</td><td>${h?run:''}</td><td>${c(10)||''}</td><td>${c(9)||''}</td></tr>`}
+out+=`<div class="sh"><div class="who"><p>Arciere: ${esc(o.names[i])}</p><p>Società: ${esc(o.club||'')}</p></div>
+<table><tr><th class="nb"></th><th>1</th><th>2</th><th>3</th><th class="w">Pr.</th><th class="w">Tot.</th><th>10</th><th>9</th></tr>${rows}
+<tr><td class="nb" colspan="5"><b>Totale</b></td><td>${st+10>=o.ends?run:t[0]}</td><td>${(st+10>=o.ends?n(10):t[1])||''}</td><td>${(st+10>=o.ends?n(9):t[2])||''}</td></tr></table>
+<div class="sign"><div>Arciere</div><div>Marcatore</div></div></div>`}return out}
+function table(o){const f=F[o.face];let order=o.names.map((n,i)=>i);
+const all=i=>o.data[i].flat(),cnt=(i,x)=>all(i).filter(a=>x=='X'?a.v=='X':val(a,f)==top_(f)).length;
+if(o.mode=='Gara')order.sort((a,b)=>sum(all(b),f)-sum(all(a),f)||cnt(b)-cnt(a)||cnt(b,'X')-cnt(a,'X'));
+if(is18(o))return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i=>sheets(o,i,f)).join('')}</div>`+order.map(i=>`<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i),f)}, media freccia ${avg(all(i),f)}, X ${cnt(i,'X')}</p>`).join('');
+return `<h1>Score ${o.mode.toLowerCase()}</h1><p>${new Date(o.date).toLocaleDateString('it-IT')}, ${f.n}, ${esc(o.dist)} m, ${o.ends} volée da ${o.per} frecce</p>`+order.map((i,pos)=>{let run=0;const t=all(i);
+return `<section><h2>${o.mode=='Gara'?pos+1+'° ':''}${esc(o.names[i])}</h2><div class="scroll"><table><tr><th>Volée</th><th colspan="${o.per}">Frecce</th><th>Tot.</th><th>Progr.</th><th>Media</th></tr>
+${o.data[i].map((l,e)=>{const r=[...l].sort((a,b)=>val(b,f)-val(a,f)||(b.v=='X')-(a.v=='X'));run+=sum(l,f);return `<tr><td>${o===S?`<button class="noprint" data-a="edit" data-v="${i},${e}">${e+1} ✎</button>`:e+1}</td>${Array.from({length:o.per},(_,k)=>`<td>${r[k]?.v??''}</td>`).join('')}<td>${l.length?sum(l,f):''}</td><td>${l.length?run:''}</td><td>${avg(l,f)}</td></tr>`}).join('')}</table></div>
+<p><b>Totale ${sum(t,f)}</b> su ${t.length} frecce. Media freccia ${avg(t,f)}. ${f.field?'6':'10+X'}: ${cnt(i)}, X: ${cnt(i,'X')}.</p>${o.mode=='Gara'?'<div class="sign"><div>Firma arciere</div><div>Firma marcatore</div></div>':''}</section>`}).join('')}
+
+function card(){const o=shown||S;return table(o)+`<div class="row noprint">
+${o===S?'<button data-a="resume">Torna all’inserimento</button><button class="go" data-a="save">Salva nello storico</button>':''}
+${!window.claude||dl?'<button data-a="csv">Esporta CSV</button>':''}
+${window.claude?'<span class="mut">Per stampare o salvare in PDF usa Esporta → PDF nel menu dell’artifact.</span>':'<button data-a="print">Stampa / PDF</button>'}</div>`}
+
+function history_(){return `<h1>Storico</h1>`+(hist.length?[...hist].sort((a,b)=>b.date.localeCompare(a.date)).map(o=>`<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask==o.id?'Conferma eliminazione':'Elimina'}</button></div>`).join(''):'<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>')}
+
+async function csv(){const o=shown||S,f=F[o.face],q=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+let t='Data;Tipo;Bersaglio;Distanza;Arciere;Volée;Frecce;Totale;Media\n';
+o.names.forEach((n,i)=>o.data[i].forEach((l,e)=>t+=[o.date.slice(0,10),o.mode,f.n,o.dist,n,e+1,l.map(a=>a.v).join(' '),sum(l,f),avg(l,f)].map(q).join(';')+'\n'));
+const data='\ufeff'+t,filename=`score-${o.date.slice(0,10)}.csv`;
+if(dl){try{await dl.save({filename,data})}catch(e){msg='File non salvato. Riprova se vuoi scaricarlo.';render()}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}
+
+function render(){$('app').innerHTML=(msg?`<p role="status"><b>${msg}</b></p>`:'')+({home,play,card,hist:history_})[view]();
+const s=$('tgt');if(s){let down=false;const pre=e=>{const p=point(e);$('pre').innerHTML=dot(p.x,p.y,'#d100d1')};
+s.onpointerdown=e=>{down=true;s.setPointerCapture(e.pointerId);pre(e)};s.onpointermove=e=>down&&pre(e);
+s.onpointerup=e=>{if(down){down=false;add(...shot(point(e)))}};s.onpointercancel=()=>{down=false;$('pre').innerHTML=''}}}
+
+document.addEventListener('change',e=>{const t=e.target;
+if(t.id=='np'){const n=Math.min(12,Math.max(1,+t.value||1));cfg.names=Array.from({length:n},(_,i)=>cfg.names[i]||'');render()}
+if(t.dataset.c)cfg[t.dataset.c]=t.type=='checkbox'?t.checked:t.value});
+document.addEventListener('input',e=>{if(e.target.dataset.n)cfg.names[e.target.dataset.n]=e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;msg='';
+if(a!='del')ask=null;
+if(a=='key')return add(v,{});
+if(a=='csv')return csv();
+if(a=='print')return print();
+if(a=='home'){view='home';shown=null;step=1}
+if(a=='hist'){view='hist';shown=null}
+if(a=='mode'){cfg.mode=v;go(2)}
+if(a=='ok')go(3);
+if(a=='face'){cfg.face=v;if(F[v].tri)cfg.per=3;go(4)}
+if(a=='start'){if(S&&!confirmStart){confirmStart=true;msg='C’è una sessione non salvata: premi ancora “Inizia a segnare” per sostituirla.'}else{confirmStart=false;
+const ends=Math.min(40,Math.max(1,parseInt(cfg.ends)||1)),names=cfg.names.map((n,i)=>n.trim()||'Arciere '+(i+1));
+S={...cfg,id:Date.now(),date:new Date().toISOString(),names,ends,per:+cfg.per,a:0,e:0,data:names.map(()=>Array.from({length:ends},()=>[]))};view='play';shown=null}}
+if(a=='resume'){view='play';shown=null}
+if(a=='input')S.input=v;
+if(a=='zoom')zoom=zoom>1?1:2;
+if(a=='undo'){cur().pop();fix(cur(),F[S.face])}
+if(a=='next'){if(S.a<S.names.length-1)S.a++;else if(S.e<S.ends-1){S.a=0;S.e++}else view='card'}
+if(a=='prev'){if(S.a)S.a--;else if(S.e){S.e--;S.a=S.names.length-1}}
+if(a=='card'){view='card';shown=null}
+if(a=='edit'){[S.a,S.e]=v.split(',').map(Number);view='play'}
+if(a=='save'){const h=[...hist.filter(o=>o.id!=S.id),S];if(store('arco-hist',h)){hist=h;S=null;view='hist';msg='Sessione salvata.'}else msg='Salvataggio non riuscito: esporta il CSV per non perdere i dati.'}
+if(a=='open'){shown=hist.find(o=>o.id==v);view='card'}
+if(a=='del'){if(ask==v){hist=hist.filter(o=>o.id!=v);store('arco-hist',hist);ask=null}else ask=v}
+store('arco-now',S);render();if(['next','start','hist','card','home','open'].includes(a))scrollTo(0,0)});
+let confirmStart=false;
+if(S)S.data.flat().forEach(l=>fix(l,F[S.face]));
+render();
+</script></body></html>
