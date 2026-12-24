@@ -1,0 +1,755 @@
+:root {
+    color-scheme: light;
+    --bg: #eef1ea;
+    --card: #fff;
+    --ink: #17231d;
+    --mut: #56645c;
+    --line: #b9c2ba;
+    --acc: #1f5c43;
+    --on: #fff;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px)
+}
+
+@media(prefers-color-scheme:dark) {
+    :root:not([data-theme=light]) {
+        color-scheme: dark;
+        --bg: #121a16;
+        --card: #1b2620;
+        --ink: #e8eee9;
+        --mut: #9fb0a5;
+        --line: #3c4b42;
+        --acc: #7cc7a2;
+        --on: #0e1813
+    }
+}
+
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #121a16;
+    --card: #1b2620;
+    --ink: #e8eee9;
+    --mut: #9fb0a5;
+    --line: #3c4b42;
+    --acc: #7cc7a2;
+    --on: #0e1813
+}
+
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.45 Barlow, system-ui, sans-serif;
+    overflow-x: hidden
+}
+
+main {
+    max-width: 640px;
+    margin: auto;
+    padding: 12px
+}
+
+h1,
+h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    margin: 14px 0 8px;
+    line-height: 1.1
+}
+
+h1 {
+    font-size: 2.2rem
+}
+
+h2 {
+    font-size: 1.4rem
+}
+
+nav,
+.row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center
+}
+
+button,
+input,
+select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 9px 12px;
+    min-height: 44px
+}
+
+button {
+    cursor: pointer;
+    font-weight: 600
+}
+
+button[aria-pressed=true],
+.go {
+    background: var(--acc);
+    color: var(--on);
+    border-color: var(--acc)
+}
+
+input[type=number] {
+    width: 80px
+}
+
+.faces {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 8px
+}
+
+.faces button {
+    font-size: .85rem;
+    padding: 8px;
+    background: var(--card);
+    color: var(--ink)
+}
+
+.faces button[aria-pressed=true] {
+    outline: 3px solid var(--acc)
+}
+
+.faces svg {
+    width: 100%;
+    height: 80px
+}
+
+#tgt {
+    width: 100%;
+    max-height: 62vh;
+    touch-action: none;
+    display: block
+}
+
+.keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px
+}
+
+.keys button {
+    font: 700 1.6rem 'Barlow Condensed', sans-serif;
+    min-height: 56px;
+    color: #111
+}
+
+.slots span {
+    width: 42px;
+    height: 42px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 600
+}
+
+.scroll {
+    overflow-x: auto
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    background: var(--card);
+    font-variant-numeric: tabular-nums;
+    font-size: .9rem
+}
+
+td,
+th {
+    border: 1px solid var(--line);
+    padding: 5px;
+    text-align: center;
+    white-space: nowrap
+}
+
+.mut {
+    color: var(--mut);
+    font-size: .9rem
+}
+
+.sign {
+    margin: 28px 0;
+    display: flex;
+    gap: 24px
+}
+
+.sign div {
+    flex: 1;
+    border-top: 1px solid var(--ink)
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin-bottom: 12px
+}
+
+.sh {
+    background: #fff;
+    color: #000;
+    padding: 8px;
+    font: 13px/1.25 Arial, Helvetica, sans-serif;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact
+}
+
+.who p {
+    border-bottom: 1px solid #000;
+    margin: 6px 0;
+    padding-bottom: 2px
+}
+
+.sh table {
+    background: #fff;
+    table-layout: fixed;
+    font-size: 13px
+}
+
+.sh th,
+.sh td {
+    border: 1px solid #000;
+    height: 25px;
+    padding: 0
+}
+
+.sh th {
+    background: #e8e8e8
+}
+
+.sh th:first-child {
+    width: 9%
+}
+
+.sh .w {
+    width: 17%
+}
+
+.sh .nb {
+    background: none;
+    border: 0;
+    text-align: right;
+    padding-right: 6px
+}
+
+.sh th button {
+    all: unset;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-decoration: underline
+}
+
+.sh .sign {
+    margin: 28px 0 4px;
+    text-align: center
+}
+
+.sh .sign div {
+    border-color: #000
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 7mm
+    }
+
+    main {
+        max-width: none;
+        padding: 0
+    }
+
+    .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6mm
+    }
+
+    .sh {
+        padding: 0;
+        font-size: 11px
+    }
+
+    .sh th,
+    .sh td {
+        height: 6.4mm
+    }
+
+    .sh .sign {
+        margin-top: 8mm
+    }
+
+    .sh button {
+        text-decoration: none !important
+    }
+
+    :root {
+        --bg: #fff;
+        --card: #fff;
+        --ink: #000;
+        --mut: #333;
+        --line: #888
+    }
+
+    nav,
+    .noprint {
+        display: none !important
+    }
+
+    .scroll {
+        overflow: visible
+    }
+
+    table {
+        font-size: 11px
+    }
+
+    section {
+        break-inside: avoid
+    }
+}
+
+/* veste grafica */
+body {
+    font-size: 17px
+}
+
+nav {
+    background: #14243d;
+    padding: 6px;
+    border-radius: 40px
+}
+
+nav button {
+    flex: 1;
+    background: none;
+    border: 0;
+    color: #fff;
+    border-radius: 30px
+}
+
+nav button:active,
+nav button:hover {
+    background: #ffffff26
+}
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    margin: 12px 0;
+    padding: 34px 20px 30px;
+    border-radius: 22px;
+    background: #14243d;
+    color: #fff
+}
+
+.hero h1 {
+    margin: 0;
+    font-size: 3.4rem;
+    line-height: .92;
+    max-width: 6em;
+    position: relative;
+    z-index: 1
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: 240px;
+    height: 240px;
+    right: -80px;
+    top: -45px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffdf2b 0 20%, #e8403a 20% 40%, #35a7e0 40% 60%, #222 60% 80%, #fff 80% 99%, transparent 100%)
+}
+
+h2 {
+    font-size: 1.6rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 22px
+}
+
+h2::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffdf2b 0 40%, #e8403a 45% 100%)
+}
+
+button,
+input,
+select {
+    border-radius: 12px;
+    border-width: 2px
+}
+
+button:active {
+    transform: scale(.96)
+}
+
+:focus-visible {
+    outline: 3px solid #35a7e0;
+    outline-offset: 2px
+}
+
+button[aria-pressed=true] {
+    background: #14243d;
+    border-color: #ffdf2b;
+    color: #fff
+}
+
+.go {
+    background: #ffdf2b;
+    border-color: #ffdf2b;
+    color: #14243d;
+    font-size: 1.15rem;
+    padding: 12px 22px
+}
+
+.faces button {
+    border-radius: 18px
+}
+
+.faces button[aria-pressed=true] {
+    background: var(--card);
+    color: var(--ink);
+    outline: 4px solid #ffdf2b;
+    border-color: #14243d
+}
+
+.keys button {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    max-width: 84px;
+    width: 100%;
+    justify-self: center;
+    border: 3px solid #0003;
+    box-shadow: 0 3px 0 #0004;
+    font-size: 2rem
+}
+
+.slots span {
+    width: 48px;
+    height: 48px;
+    font: 700 1.5rem 'Barlow Condensed', sans-serif;
+    background: var(--card)
+}
+
+.slots .tot {
+    margin-left: auto;
+    font: 700 2.6rem 'Barlow Condensed', sans-serif
+}
+
+#tgt {
+    background: radial-gradient(#2f6b4d, #173d2c);
+    border-radius: 22px
+}
+
+.bar {
+    position: sticky;
+    bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--bg);
+    padding: 10px 0
+}
+
+.bar .go {
+    flex: 1
+}
+
+@media print {
+
+    nav,
+    .bar {
+        display: none !important
+    }
+}
+
+/* responsive layout */
+@media screen and (min-width: 1025px) {
+    main {
+        max-width: 1120px;
+        padding: 18px 24px 28px
+    }
+
+    .hero {
+        min-height: 220px;
+        display: flex;
+        align-items: center;
+        padding: 42px 48px
+    }
+
+    .hero h1 {
+        font-size: 4.6rem
+    }
+
+    .hero::after {
+        width: 320px;
+        height: 320px;
+        right: -70px;
+        top: -50px
+    }
+
+    .faces {
+        grid-template-columns: repeat(4, minmax(140px, 1fr))
+    }
+
+    .faces svg {
+        height: 110px
+    }
+
+    .keys {
+        grid-template-columns: repeat(6, minmax(64px, 1fr));
+        max-width: 720px;
+        margin-inline: auto
+    }
+
+    .keys button {
+        max-width: 92px
+    }
+
+    #tgt {
+        max-width: 760px;
+        max-height: 70vh;
+        margin-inline: auto
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    nav {
+        max-width: 520px
+    }
+
+    .bar {
+        justify-content: flex-end
+    }
+
+    .bar button {
+        flex: 0 1 auto
+    }
+
+    .bar .go {
+        flex: 0 1 260px
+    }
+}
+
+@media screen and (min-width: 641px) and (max-width: 1024px) {
+    main {
+        max-width: 820px;
+        padding: 14px 18px 24px
+    }
+
+    .hero {
+        min-height: 190px;
+        display: flex;
+        align-items: center;
+        padding: 36px
+    }
+
+    .hero h1 {
+        font-size: 4rem
+    }
+
+    .hero::after {
+        width: 280px;
+        height: 280px
+    }
+
+    .faces {
+        grid-template-columns: repeat(3, minmax(150px, 1fr))
+    }
+
+    .faces svg {
+        height: 100px
+    }
+
+    .keys {
+        grid-template-columns: repeat(6, minmax(52px, 1fr));
+        max-width: 620px;
+        margin-inline: auto
+    }
+
+    #tgt {
+        max-width: 700px;
+        max-height: 68vh;
+        margin-inline: auto
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    nav {
+        max-width: 520px
+    }
+}
+
+@media screen and (max-width: 640px) {
+    body {
+        font-size: 16px
+    }
+
+    main {
+        width: 100%;
+        padding: 8px;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))
+    }
+
+    nav {
+        width: 100%;
+        border-radius: 24px
+    }
+
+    nav button {
+        min-width: 0;
+        padding-inline: 8px
+    }
+
+    .hero {
+        min-height: 150px;
+        margin: 8px 0;
+        padding: 28px 18px
+    }
+
+    .hero h1 {
+        max-width: 5em;
+        font-size: clamp(2.6rem, 13vw, 3.4rem)
+    }
+
+    .hero::after {
+        width: 190px;
+        height: 190px;
+        right: -82px;
+        top: -45px
+    }
+
+    h2 {
+        font-size: 1.35rem
+    }
+
+    .row {
+        gap: 6px
+    }
+
+    .row label {
+        width: 100%
+    }
+
+    .row input,
+    .row select {
+        max-width: 100%
+    }
+
+    .faces {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .faces svg {
+        height: 76px
+    }
+
+    .keys {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px
+    }
+
+    .keys button {
+        max-width: 72px;
+        min-height: 52px;
+        font-size: 1.65rem
+    }
+
+    .slots {
+        flex-wrap: wrap
+    }
+
+    .slots span {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px
+    }
+
+    .slots .tot {
+        margin-left: auto;
+        font-size: 2rem
+    }
+
+    #tgt {
+        width: 100%;
+        max-height: 58svh
+    }
+
+    .grid {
+        grid-template-columns: 1fr
+    }
+
+    .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: env(safe-area-inset-bottom, 0px);
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        padding: 8px;
+        border-top: 1px solid var(--line)
+    }
+
+    .bar button,
+    .bar .go {
+        width: 100%;
+        min-width: 0;
+        padding-inline: 8px
+    }
+
+    .scroll {
+        margin-inline: -8px;
+        padding-inline: 8px
+    }
+}
+
+@media screen and (max-width: 380px) {
+    .hero {
+        min-height: 132px
+    }
+
+    .hero h1 {
+        font-size: 2.45rem
+    }
+
+    .faces {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .slots {
+        flex-wrap: wrap
+    }
+
+    .slots .tot {
+        width: 100%;
+        margin-left: 0;
+        text-align: right
+    }
+}

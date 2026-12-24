@@ -1,0 +1,182 @@
+const F = {
+    a122: { n: '122 cm', d: 122, u: 6.1, min: 1 },
+    a80: { n: '80 cm', d: 80, u: 4, min: 1 },
+    a80r: { n: '80 cm ridotto 5-10', d: 80, u: 4, min: 5 },
+    a40: { n: '40 cm indoor', d: 40, u: 2, min: 1 },
+    a40t: { n: '40 cm tripla verticale', d: 40, u: 2, min: 6, tri: 1 },
+    c80: { n: 'Campagna 80 cm', d: 80, u: 80 / 12, min: 1, field: 1 },
+    c40: { n: 'Campagna 40 cm', d: 40, u: 40 / 12, min: 1, field: 1 }
+};
+const COL = ['#fff', '#fff', '#222', '#222', '#35a7e0', '#35a7e0', '#e8403a', '#e8403a', '#ffdf2b', '#ffdf2b'];
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
+let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 12, per: 6, input: 'tasti', comp: false, dist: '70' };
+let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', zoom = 1, dl = null, ask = null, shown = null;
+if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
+
+const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
+function circles(f, cy) {
+    let h = ''; const max = rings(f) - f.min + 1;
+    for (let r = max; r > 0; r--) {
+        const s = top_(f) + 1 - r, c = f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1];
+        h += `<circle cx="0" cy="${cy}" r="${r}" fill="${c}" stroke="${c == '#222' ? '#ddd' : '#222'}" stroke-width=".04"/>`
+    }
+    return h + `<circle cx="0" cy="${cy}" r=".5" fill="none" stroke="#222" stroke-width=".04"/>`
+}
+const centers = f => f.tri ? [-11, 0, 11] : [0];
+function box(f) { const r = rings(f) - f.min + 1 + .7; return f.tri ? [-r, -11 - r, 2 * r, 22 + 2 * r] : [-r, -r, 2 * r, 2 * r] }
+const face = f => `<svg viewBox="${box(f).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}</svg>`;
+
+let step = 1;
+function go(n) { if (n > step) { step = n; setTimeout(() => [...document.querySelectorAll('#app h2')].pop().scrollIntoView({ behavior: 'smooth' })) } }
+function home() { return homeAll().split('<h2>').slice(0, step + 1).join('<h2>') + (step == 2 ? '<p><button class="go" data-a="ok">Avanti</button></p>' : '') }
+function homeAll() {
+    return `<div class="hero"><h1>Segnapunti arco</h1></div>
+${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>' : ''}
+<h2>Tipo di sessione</h2><div class="row">${['Allenamento', 'Gara'].map(m => `<button data-a="mode" data-v="${m}" aria-pressed="${step > 1 && cfg.mode == m}">${m}</button>`).join('')}</div>
+<h2>Arcieri</h2><div class="row"><label>Partecipanti <input type="number" id="np" min="1" max="12" value="${cfg.names.length}"></label></div>
+<div class="row">${cfg.names.map((n, i) => `<input data-n="${i}" placeholder="Arciere ${i + 1}" value="${esc(n)}">`).join('')}</div>
+<div class="row"><label>Società <input data-c="club" value="${esc(cfg.club ?? '')}"></label></div>
+<h2>Bersaglio</h2><div class="faces">${Object.entries(F).map(([k, f]) => `<button data-a="face" data-v="${k}" aria-pressed="${step > 3 && cfg.face == k}">${face(f)}${f.n}</button>`).join('')}</div>
+<h2>Volée</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>Frecce <select data-c="per">${[3, 6].map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+<p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>
+<button class="go" data-a="start">Inizia a segnare</button>`}
+
+const val = (a, f) => a.v == 'M' ? 0 : a.v == 'X' ? top_(f) : +a.v;
+const sum = (l, f) => l.reduce((t, a) => t + val(a, f), 0);
+const avg = (l, f) => l.length ? (sum(l, f) / l.length).toFixed(2).replace('.', ',') : '–';
+const dots = (l, f) => l.map(a => a.x != null ? dot(a.x, a.y + centers(f)[a.s || 0], a.o && a.o != a.v ? '#999' : '#19c37d') : '').join('');
+function fix(l, f) {
+    l.forEach(a => a.v = a.o ?? a.v); if (!f.tri) return;
+    for (let g = 0; g < l.length; g += 3) [0, 1, 2].forEach(i => l.slice(g, g + 3).filter(a => a.s === i && a.v != 'M').sort((a, b) => val(a, f) - val(b, f) || (a.v == 'X') - (b.v == 'X')).slice(1).forEach(a => a.v = 'M'))
+}
+const emptyM = (l, f) => {
+    if (!f.tri) return ''; let h = ''; for (let g = 0; g < l.length; g += 3) {
+        const t = l.slice(g, g + 3), free = [0, 1, 2].filter(i => !t.some(a => a.s === i));
+        t.filter(a => a.o != null && a.o != a.v).forEach((a, k) => { if (free[k] != null) h += `<text x="${g ? 2 : 0}" y="${centers(f)[free[k]] + 1.3}" text-anchor="middle" font-size="3.8" font-weight="700" fill="#d00" stroke="#fff" stroke-width=".5" paint-order="stroke">M</text>` })
+    } return h
+};
+const keys = f => { const k = ['X']; for (let s = top_(f); s >= f.min; s--)if (!(s == 10 && S.comp && f.d == 40 && !f.field)) k.push(s); k.push('M'); return k };
+const cur = () => S.data[S.a][S.e];
+
+function tint(v, f) { if (v == null) return ''; const s = v == 'X' ? top_(f) : +v, c = v == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `background:${c};color:${c == '#222' ? '#fff' : '#111'}` }
+function play() {
+    const f = F[S.face], l = cur();
+    return `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>
+<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div>
+<p class="mut">Media freccia ${avg(l, f)}</p>
+<div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}
+${S.input == 'bersaglio' ? `<button data-a="zoom" aria-pressed="${zoom > 1}">Ingrandisci</button>` : ''}</div>
+${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
+            : `<p class="mut">Tocca, trascina per correggere e rilascia. Fuori dal bersaglio vale M.</p><svg id="tgt" viewBox="${box(f).map((v, i) => (v + (i < 2 ? -1 : 2)) / zoom).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
+<div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
+}
+const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="${.22 / zoom ** .5}" fill="${c}" stroke="#000" stroke-width=".07"/>`;
+
+function add(v, pos) { if (cur().length >= S.per) return; cur().push({ v, o: v, ...pos }); fix(cur(), F[S.face]); store('arco-now', S); render() }
+function point(ev) { const s = $('tgt'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(s.getScreenCTM().inverse()); return p }
+function shot(p) {
+    const f = F[S.face], c = centers(f); let i = 0; c.forEach((y, j) => { if (Math.abs(p.y - y) < Math.abs(p.y - c[i])) i = j });
+    const x = p.x, y = p.y - c[i], d = Math.hypot(x, y); let s = d <= .5 ? 'X' : top_(f) + 1 - Math.max(1, Math.ceil(d));
+    if (s != 'X' && s < f.min) s = 'M'; if (S.comp && f.d == 40 && !f.field && s == 10) s = 9;
+    return [s, s == 'M' && f.tri ? {} : { x, y, s: i }]
+}
+
+const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3;
+function sheets(o, i, f) {
+    let run = 0, all = [0, 0, 0], out = ''; const n = v => o.data[i].flat().filter(a => val(a, f) == v).length;
+    for (let st = 0; st < o.ends; st += 10) {
+        let t = [0, 0, 0], rows = '';
+        for (let e = st; e < st + 10; e++) {
+            const l = o.data[i][e] || [], r = [...l].sort((a, b) => val(b, f) - val(a, f) || (b.v == 'X') - (a.v == 'X')), p = sum(l, f), c = v => l.filter(a => val(a, f) == v).length, h = l.length;
+            run += p; t[0] += p; t[1] += c(10); t[2] += c(9);
+            rows += `<tr><th>${o === S && e < o.ends ? `<button data-a="edit" data-v="${i},${e}">${e + 1}</button>` : e + 1}</th>${[0, 1, 2].map(k => `<td>${r[k]?.v ?? ''}</td>`).join('')}<td>${h ? p : ''}</td><td>${h ? run : ''}</td><td>${c(10) || ''}</td><td>${c(9) || ''}</td></tr>`
+        }
+        out += `<div class="sh"><div class="who"><p>Arciere: ${esc(o.names[i])}</p><p>Società: ${esc(o.club || '')}</p></div>
+<table><tr><th class="nb"></th><th>1</th><th>2</th><th>3</th><th class="w">Pr.</th><th class="w">Tot.</th><th>10</th><th>9</th></tr>${rows}
+<tr><td class="nb" colspan="5"><b>Totale</b></td><td>${st + 10 >= o.ends ? run : t[0]}</td><td>${(st + 10 >= o.ends ? n(10) : t[1]) || ''}</td><td>${(st + 10 >= o.ends ? n(9) : t[2]) || ''}</td></tr></table>
+<div class="sign"><div>Arciere</div><div>Marcatore</div></div></div>`} return out
+}
+function table(o) {
+    const f = F[o.face]; let order = o.names.map((n, i) => i);
+    const all = i => o.data[i].flat(), cnt = (i, x) => all(i).filter(a => x == 'X' ? a.v == 'X' : val(a, f) == top_(f)).length;
+    if (o.mode == 'Gara') order.sort((a, b) => sum(all(b), f) - sum(all(a), f) || cnt(b) - cnt(a) || cnt(b, 'X') - cnt(a, 'X'));
+    if (is18(o)) return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i => sheets(o, i, f)).join('')}</div>` + order.map(i => `<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i), f)}, media freccia ${avg(all(i), f)}, X ${cnt(i, 'X')}</p>`).join('');
+    return `<h1>Score ${o.mode.toLowerCase()}</h1><p>${new Date(o.date).toLocaleDateString('it-IT')}, ${f.n}, ${esc(o.dist)} m, ${o.ends} volée da ${o.per} frecce</p>` + order.map((i, pos) => {
+        let run = 0; const t = all(i);
+        return `<section><h2>${o.mode == 'Gara' ? pos + 1 + '° ' : ''}${esc(o.names[i])}</h2><div class="scroll"><table><tr><th>Volée</th><th colspan="${o.per}">Frecce</th><th>Tot.</th><th>Progr.</th><th>Media</th></tr>
+${o.data[i].map((l, e) => { const r = [...l].sort((a, b) => val(b, f) - val(a, f) || (b.v == 'X') - (a.v == 'X')); run += sum(l, f); return `<tr><td>${o === S ? `<button class="noprint" data-a="edit" data-v="${i},${e}">${e + 1} ✎</button>` : e + 1}</td>${Array.from({ length: o.per }, (_, k) => `<td>${r[k]?.v ?? ''}</td>`).join('')}<td>${l.length ? sum(l, f) : ''}</td><td>${l.length ? run : ''}</td><td>${avg(l, f)}</td></tr>` }).join('')}</table></div>
+<p><b>Totale ${sum(t, f)}</b> su ${t.length} frecce. Media freccia ${avg(t, f)}. ${f.field ? '6' : '10+X'}: ${cnt(i)}, X: ${cnt(i, 'X')}.</p>${o.mode == 'Gara' ? '<div class="sign"><div>Firma arciere</div><div>Firma marcatore</div></div>' : ''}</section>`
+    }).join('')
+}
+
+function card() {
+    const o = shown || S; return table(o) + `<div class="row noprint">
+${o === S ? '<button data-a="resume">Torna all’inserimento</button><button class="go" data-a="save">Salva nello storico</button>' : ''}
+${!window.claude || dl ? '<button data-a="csv">Esporta CSV</button>' : ''}
+${window.claude ? '<span class="mut">Per stampare o salvare in PDF usa Esporta → PDF nel menu dell’artifact.</span>' : '<button data-a="print">Stampa / PDF</button>'}</div>`
+}
+
+function history_() { return `<h1>Storico</h1>` + (hist.length ? [...hist].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask == o.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`).join('') : '<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>') }
+
+async function csv() {
+    const o = shown || S, f = F[o.face], q = s => { s = String(s); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' };
+    let t = 'Data;Tipo;Bersaglio;Distanza;Arciere;Volée;Frecce;Totale;Media\n';
+    o.names.forEach((n, i) => o.data[i].forEach((l, e) => t += [o.date.slice(0, 10), o.mode, f.n, o.dist, n, e + 1, l.map(a => a.v).join(' '), sum(l, f), avg(l, f)].map(q).join(';') + '\n'));
+    const data = '\ufeff' + t, filename = `score-${o.date.slice(0, 10)}.csv`;
+    if (dl) { try { await dl.save({ filename, data }) } catch (e) { msg = 'File non salvato. Riprova se vuoi scaricarlo.'; render() } return }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv' })); a.download = filename; a.click()
+}
+
+function render() {
+    $('app').innerHTML = (msg ? `<p role="status"><b>${msg}</b></p>` : '') + ({ home, play, card, hist: history_ })[view]();
+    const s = $('tgt'); if (s) {
+        let down = false; const pre = e => { const p = point(e); $('pre').innerHTML = dot(p.x, p.y, '#d100d1') };
+        s.onpointerdown = e => { down = true; s.setPointerCapture(e.pointerId); pre(e) }; s.onpointermove = e => down && pre(e);
+        s.onpointerup = e => { if (down) { down = false; add(...shot(point(e))) } }; s.onpointercancel = () => { down = false; $('pre').innerHTML = '' }
+    }
+}
+
+document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id == 'np') { const n = Math.min(12, Math.max(1, +t.value || 1)); cfg.names = Array.from({ length: n }, (_, i) => cfg.names[i] || ''); render() }
+    if (t.dataset.c) cfg[t.dataset.c] = t.type == 'checkbox' ? t.checked : t.value
+});
+document.addEventListener('input', e => { if (e.target.dataset.n) cfg.names[e.target.dataset.n] = e.target.value });
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, v = b.dataset.v; msg = '';
+    if (a != 'del') ask = null;
+    if (a == 'key') return add(v, {});
+    if (a == 'csv') return csv();
+    if (a == 'print') return print();
+    if (a == 'home') { view = 'home'; shown = null; step = 1 }
+    if (a == 'hist') { view = 'hist'; shown = null }
+    if (a == 'mode') { cfg.mode = v; go(2) }
+    if (a == 'ok') go(3);
+    if (a == 'face') { cfg.face = v; if (F[v].tri) cfg.per = 3; go(4) }
+    if (a == 'start') {
+        if (S && !confirmStart) { confirmStart = true; msg = 'C’è una sessione non salvata: premi ancora “Inizia a segnare” per sostituirla.' } else {
+            confirmStart = false;
+            const ends = Math.min(40, Math.max(1, parseInt(cfg.ends) || 1)), names = cfg.names.map((n, i) => n.trim() || 'Arciere ' + (i + 1));
+            S = { ...cfg, id: Date.now(), date: new Date().toISOString(), names, ends, per: +cfg.per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
+        }
+    }
+    if (a == 'resume') { view = 'play'; shown = null }
+    if (a == 'input') S.input = v;
+    if (a == 'zoom') zoom = zoom > 1 ? 1 : 2;
+    if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]) }
+    if (a == 'next') { if (S.a < S.names.length - 1) S.a++; else if (S.e < S.ends - 1) { S.a = 0; S.e++ } else view = 'card' }
+    if (a == 'prev') { if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
+    if (a == 'card') { view = 'card'; shown = null }
+    if (a == 'edit') { [S.a, S.e] = v.split(',').map(Number); view = 'play' }
+    if (a == 'save') { const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
+    if (a == 'open') { shown = hist.find(o => o.id == v); view = 'card' }
+    if (a == 'del') { if (ask == v) { hist = hist.filter(o => o.id != v); store('arco-hist', hist); ask = null } else ask = v }
+    store('arco-now', S); render(); if (['next', 'start', 'hist', 'card', 'home', 'open'].includes(a)) scrollTo(0, 0)
+});
+let confirmStart = false;
+if (S) S.data.flat().forEach(l => fix(l, F[S.face]));
+render();
