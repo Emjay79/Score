@@ -470,7 +470,8 @@ button:not(.go):not([aria-pressed=true]):hover {
     justify-self: center;
     border: 3px solid #0003;
     box-shadow: 0 3px 0 #0004;
-    font-size: 2rem
+    font-size: 2rem;
+    touch-action: manipulation
 }
 
 .slots span {
@@ -610,9 +611,16 @@ button:not(.go):not([aria-pressed=true]):hover {
     }
 
     .keys {
-        grid-template-columns: repeat(6, minmax(52px, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         max-width: 620px;
+        gap: 12px;
         margin-inline: auto
+    }
+
+    .keys button {
+        max-width: 132px;
+        min-height: 72px;
+        font-size: 2.2rem
     }
 
     #tgt {
@@ -695,14 +703,16 @@ button:not(.go):not([aria-pressed=true]):hover {
     }
 
     .keys {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 6px
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-width: 420px;
+        gap: 10px;
+        margin-inline: auto
     }
 
     .keys button {
-        max-width: 72px;
-        min-height: 52px;
-        font-size: 1.65rem
+        max-width: 112px;
+        min-height: 64px;
+        font-size: 2rem
     }
 
     .slots {
