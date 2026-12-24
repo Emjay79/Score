@@ -103,6 +103,14 @@ button {
     font-weight: 600
 }
 
+button[data-a="mode"] {
+    flex: 1 1 0;
+    max-width: 280px;
+    min-width: 0;
+    min-height: 56px;
+    font-size: 1.05rem
+}
+
 button[aria-pressed=true],
 .go {
     background: var(--acc);
