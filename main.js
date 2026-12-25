@@ -12,7 +12,7 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
 let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 12, per: 6, input: 'tasti', comp: false, dist: '70' };
-let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', zoom = 1, dl = null, ask = null, shown = null;
+let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null;
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
 const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
@@ -25,7 +25,7 @@ function circles(f, cy) {
     return h + `<circle cx="0" cy="${cy}" r=".5" fill="none" stroke="#222" stroke-width=".04"/>`
 }
 const centers = f => f.tri ? [-11, 0, 11] : [0];
-function box(f) { const r = rings(f) - f.min + 1 + .7; return f.tri ? [-r, -11 - r, 2 * r, 22 + 2 * r] : [-r, -r, 2 * r, 2 * r] }
+function box(f) { const r = rings(f) - f.min + 1 + .7; return f.tri ? [-r - 3, -11 - r, 2 * r + 6, 22 + 2 * r] : [-r, -r, 2 * r, 2 * r] }
 const face = f => `<svg viewBox="${box(f).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}</svg>`;
 
 let step = 1;
@@ -50,15 +50,22 @@ ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>
 const val = (a, f) => a.v == 'M' ? 0 : a.v == 'X' ? top_(f) : +a.v;
 const sum = (l, f) => l.reduce((t, a) => t + val(a, f), 0);
 const avg = (l, f) => l.length ? (sum(l, f) / l.length).toFixed(2).replace('.', ',') : '–';
-const dots = (l, f) => l.map(a => a.x != null ? dot(a.x, a.y + centers(f)[a.s || 0], a.o && a.o != a.v ? '#999' : '#19c37d') : '').join('');
+const dots = (l, f) => l.map(a => a.x != null ? dot(a.x, a.y + centers(f)[a.s || 0], a.v == 'M' ? '#777' : a.o && a.o != a.v ? '#999' : '#19c37d') : '').join('');
 function fix(l, f) {
     l.forEach(a => a.v = a.o ?? a.v); if (!f.tri) return;
     for (let g = 0; g < l.length; g += 3) [0, 1, 2].forEach(i => l.slice(g, g + 3).filter(a => a.s === i && a.v != 'M').sort((a, b) => val(a, f) - val(b, f) || (a.v == 'X') - (b.v == 'X')).slice(1).forEach(a => a.v = 'M'))
 }
 const emptyM = (l, f) => {
     if (!f.tri) return ''; let h = ''; for (let g = 0; g < l.length; g += 3) {
-        const t = l.slice(g, g + 3), free = [0, 1, 2].filter(i => !t.some(a => a.s === i));
-        t.filter(a => a.o != null && a.o != a.v).forEach((a, k) => { if (free[k] != null) h += `<text x="${g ? 2 : 0}" y="${centers(f)[free[k]] + 1.3}" text-anchor="middle" font-size="3.8" font-weight="700" fill="#d00" stroke="#fff" stroke-width=".5" paint-order="stroke">M</text>` })
+        const r = rings(f) - f.min + 1 + .7;
+        const t = l.slice(g, g + 3);
+        const free = [0, 1, 2].filter(i => !t.some(a => a.s === i && a.v != 'M'));
+        t.filter(a => a.o != null && a.o != a.v && a.v == 'M').forEach((a, k) => {
+            if (free[k] == null) return;
+            const cy = centers(f)[free[k]];
+            const y = cy - 1.1;
+            h += `<rect x="${r + .5}" y="${y}" width="2.2" height="2.2" rx=".35" fill="#d00"/><text x="${r + 1.6}" y="${y + 1.65}" text-anchor="middle" font-size="1.55" font-weight="700" fill="#fff">M</text>`;
+        })
     } return h
 };
 const keys = f => { const k = ['X']; for (let s = top_(f); s >= f.min; s--)if (!(s == 10 && S.comp && f.d == 40 && !f.field)) k.push(s); k.push('M'); return k };
@@ -71,21 +78,28 @@ function play() {
 ${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}
 <div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div>
 <p class="mut">Media freccia ${avg(l, f)}</p>
-<div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}
-${S.input == 'bersaglio' ? `<button data-a="zoom" aria-pressed="${zoom > 1}">Ingrandisci</button>` : ''}</div>
+<div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
-            : `<p class="mut">Tocca, trascina per correggere e rilascia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><svg id="tgt" viewBox="${box(f).map((v, i) => (v + (i < 2 ? -1 : 2)) / zoom).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
+            : `<p class="mut">Tocca, trascina per correggere e rilascia. Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
 <div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
 }
-const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="${.22 / zoom ** .5}" fill="${c}" stroke="#000" stroke-width=".07"/>`;
+const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke="#000" stroke-width=".07"/>`;
 
 function add(v, pos) { if (cur().length >= S.per) return; cur().push({ v, o: v, ...pos }); fix(cur(), F[S.face]); store('arco-now', S); render() }
 function point(ev) { const s = $('tgt'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(s.getScreenCTM().inverse()); return p }
+function zoomAt(f, p) {
+    const b = box(f), w = b[2] / 2, h = b[3] / 2;
+    let cy = 0;
+    if (f.tri) {
+        cy = centers(f).reduce((nearest, y) => Math.abs(p.y - y) < Math.abs(p.y - nearest) ? y : nearest, centers(f)[0]);
+    }
+    autoView = [-w / 2, cy - h / 2, w, h];
+}
 function shot(p) {
     const f = F[S.face], c = centers(f); let i = 0; c.forEach((y, j) => { if (Math.abs(p.y - y) < Math.abs(p.y - c[i])) i = j });
     const x = p.x, y = p.y - c[i], d = Math.hypot(x, y); let s = d <= .5 ? 'X' : top_(f) + 1 - Math.max(1, Math.ceil(d));
     if (s != 'X' && s < f.min) s = 'M'; if (S.comp && f.d == 40 && !f.field && s == 10) s = 9;
-    return [s, s == 'M' && f.tri ? {} : { x, y, s: i }]
+    return [s, { x, y, s: i }]
 }
 
 const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3;
@@ -137,9 +151,34 @@ async function csv() {
 function render() {
     $('app').innerHTML = (msg ? `<p role="status"><b>${msg}</b></p>` : '') + ({ home, play, card, hist: history_ })[view]();
     const s = $('tgt'); if (s) {
-        let down = false; const pre = e => { const p = point(e); $('pre').innerHTML = dot(p.x, p.y, '#d100d1') };
-        s.onpointerdown = e => { down = true; s.setPointerCapture(e.pointerId); pre(e) }; s.onpointermove = e => down && pre(e);
-        s.onpointerup = e => { if (down) { down = false; add(...shot(point(e))) } }; s.onpointercancel = () => { down = false; $('pre').innerHTML = '' }
+        let down = false;
+        const pre = e => {
+            const p = point(e);
+            $('pre').innerHTML = dot(p.x, p.y, '#d100d1');
+        };
+        s.onpointerdown = e => {
+            down = true;
+            s.setPointerCapture(e.pointerId);
+            zoomAt(F[S.face], point(e));
+            s.setAttribute('viewBox', autoView.join(' '));
+            pre(e);
+        };
+        s.onpointermove = e => down && pre(e);
+        s.onpointerup = e => {
+            if (down) {
+                down = false;
+                const p = point(e);
+                autoView = null;
+                s.setAttribute('viewBox', box(F[S.face]).join(' '));
+                add(...shot(p));
+            }
+        };
+        s.onpointercancel = () => {
+            down = false;
+            autoView = null;
+            s.setAttribute('viewBox', box(F[S.face]).join(' '));
+            $('pre').innerHTML = '';
+        }
     }
 }
 
@@ -162,23 +201,23 @@ document.addEventListener('click', e => {
     if (a == 'hist') { view = 'hist'; shown = null }
     if (a == 'mode') { cfg.mode = v; go(2) }
     if (a == 'ok') go(3);
-    if (a == 'face') { cfg.face = v; if (F[v].tri) cfg.per = 3; go(4) }
+    if (a == 'face') { cfg.face = v; autoView = null; if (F[v].tri) cfg.per = 3; go(4) }
     if (a == 'start') {
         if (S && !confirmStart) { confirmStart = true; msg = 'C’è una sessione non salvata: premi ancora “Inizia a segnare” per sostituirla.' } else {
             confirmStart = false;
             const ends = Math.min(40, Math.max(1, parseInt(cfg.ends) || 1)), names = cfg.names.map((n, i) => n.trim() || 'Arciere ' + (i + 1));
             const per = F[cfg.face].tri ? 3 : +cfg.per;
+            autoView = null;
             S = { ...cfg, id: Date.now(), date: new Date().toISOString(), names, ends, per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
         }
     }
-    if (a == 'resume') { view = 'play'; shown = null }
-    if (a == 'input') S.input = v;
-    if (a == 'zoom') zoom = zoom > 1 ? 1 : 2;
-    if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]) }
-    if (a == 'next') { if (S.a < S.names.length - 1) S.a++; else if (S.e < S.ends - 1) { S.a = 0; S.e++ } else view = 'card' }
-    if (a == 'prev') { if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
+    if (a == 'resume') { view = 'play'; shown = null; autoView = null }
+    if (a == 'input') { S.input = v; autoView = null }
+    if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]); autoView = null }
+    if (a == 'next') { autoView = null; if (S.a < S.names.length - 1) S.a++; else if (S.e < S.ends - 1) { S.a = 0; S.e++ } else view = 'card' }
+    if (a == 'prev') { autoView = null; if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
     if (a == 'card') { view = 'card'; shown = null }
-    if (a == 'edit') { [S.a, S.e] = v.split(',').map(Number); view = 'play' }
+    if (a == 'edit') { [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
     if (a == 'save') { const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
     if (a == 'open') { shown = hist.find(o => o.id == v); view = 'card' }
     if (a == 'del') { if (ask == v) { hist = hist.filter(o => o.id != v); store('arco-hist', hist); ask = null } else ask = v }
