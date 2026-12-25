@@ -212,14 +212,17 @@ async function pdfBlob(o) {
     const element = document.createElement('div');
     element.className = 'pdf-export';
     element.innerHTML = table(o);
-    element.querySelectorAll('.noprint').forEach(node => node.remove());
-    Object.assign(element.style, { width: '1000px', padding: '16px', background: '#fff', color: '#000', visibility: 'hidden' });
+    element.querySelectorAll('button').forEach(button => button.replaceWith(document.createTextNode(button.textContent)));
+    Object.assign(element.style, { width: '100%', padding: '16px', background: '#fff', color: '#000', visibility: 'hidden' });
+    for (const [property, value] of Object.entries({ '--bg': '#fff', '--card': '#fff', '--ink': '#000', '--mut': '#333', '--line': '#888' })) {
+        element.style.setProperty(property, value);
+    }
     document.body.append(element);
     try {
         const worker = window.html2pdf().set({
             margin: 8,
             image: { type: 'jpeg', quality: .95 },
-            html2canvas: { scale: 1.5, useCORS: true, windowWidth: 1000 },
+            html2canvas: { scale: 1.5, useCORS: true, windowWidth: window.innerWidth },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
             pagebreak: { mode: ['css', 'legacy'] }
         }).from(element);
