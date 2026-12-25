@@ -86,6 +86,11 @@ nav,
     align-items: center
 }
 
+.archer-form {
+    display: grid;
+    gap: 8px
+}
+
 button,
 input,
 select {
