@@ -72,13 +72,24 @@ const keys = f => { const k = ['X']; for (let s = top_(f); s >= f.min; s--)if (!
 const cur = () => S.data[S.a][S.e];
 
 function tint(v, f) { if (v == null) return ''; const s = v == 'X' ? top_(f) : +v, c = v == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `background:${c};color:${c == '#222' ? '#fff' : '#111'}` }
+function impactMean(l, f) {
+    if (f.tri) return null;
+    const hits = l.filter(a => a.x != null && a.y != null);
+    if (hits.length < 2) return null;
+    return {
+        x: hits.reduce((total, a) => total + a.x, 0) / hits.length,
+        y: hits.reduce((total, a) => total + a.y + centers(f)[a.s || 0], 0) / hits.length
+    };
+}
+const meanImpactMarker = p => `<circle pointer-events="none" cx="${p.x}" cy="${p.y}" r=".975" fill="#ff00c8" fill-opacity=".5" stroke="#000" stroke-width=".15"/>`;
 function play() {
     const f = F[S.face], l = cur();
+    const mean = impactMean(l, f);
     const score = `<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div><p class="mut">Media freccia ${avg(l, f)}</p>`;
     return `${S.input == 'tasti' ? `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>${score}${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}` : ''}
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
-            : `<p class="mut">Tocca, trascina per correggere e rilascia: il punteggio appare accanto al punto selezionato. ${f.tri ? 'Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. ' : ''}Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
+            : `<p class="mut">Tocca, trascina per correggere: il punteggio appare accanto al punto selezionato. ${f.tri ? 'Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. ' : ''}Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}${mean ? '<p class="impact-legend"><span aria-hidden="true"></span>Media impatti</p>' : ''}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${mean ? meanImpactMarker(mean) : ''}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
 <div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
 }
 const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke="#000" stroke-width=".07"/>`;
@@ -115,6 +126,22 @@ function preview(p) {
 }
 
 const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3;
+function impactMapSvg(arrows, f, label) {
+    const mean = impactMean(arrows, f);
+    return `<div class="impact-map-item"><h4>${label}</h4><svg class="impact-map" role="img" aria-label="${label}" viewBox="${box(f).join(' ')}">${circles(f, 0)}${dots(arrows, f)}${mean ? meanImpactMarker(mean) : ''}</svg>${mean ? '<p class="impact-legend"><span aria-hidden="true"></span>Media impatti</p>' : ''}</div>`;
+}
+function impactSummary(o, i) {
+    const f = F[o.face], arrows = o.data[i].flat().filter(a => a.x != null && a.y != null);
+    if (!arrows.length) return '';
+    const maps = f.tri
+        ? centers(f).map((_, s) => {
+            const singleFace = { ...f, tri: false };
+            const faceArrows = arrows.filter(a => (a.s || 0) == s).map(a => ({ ...a, s: 0 }));
+            return impactMapSvg(faceArrows, singleFace, `Bersaglio ${s + 1}`);
+        }).join('')
+        : impactMapSvg(arrows, f, 'Bersaglio');
+    return `<div class="impact-summary"><h3>Riepilogo impatti — ${esc(o.names[i])}</h3><div class="impact-map-list">${maps}</div></div>`;
+}
 function sheets(o, i, f) {
     let run = 0, all = [0, 0, 0], out = ''; const n = v => o.data[i].flat().filter(a => val(a, f) == v).length;
     for (let st = 0; st < o.ends; st += 10) {
@@ -132,13 +159,14 @@ function sheets(o, i, f) {
 function table(o) {
     const f = F[o.face]; let order = o.names.map((n, i) => i);
     const all = i => o.data[i].flat(), cnt = (i, x) => all(i).filter(a => x == 'X' ? a.v == 'X' : val(a, f) == top_(f)).length;
+    const complete = o.data.every(player => player.length >= o.ends && player.slice(0, o.ends).every(l => l.length >= o.per));
     if (o.mode == 'Gara') order.sort((a, b) => sum(all(b), f) - sum(all(a), f) || cnt(b) - cnt(a) || cnt(b, 'X') - cnt(a, 'X'));
-    if (is18(o)) return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i => sheets(o, i, f)).join('')}</div>` + order.map(i => `<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i), f)}, media freccia ${avg(all(i), f)}, X ${cnt(i, 'X')}</p>`).join('');
+    if (is18(o)) return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i => sheets(o, i, f)).join('')}</div>` + order.map(i => `<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i), f)}, media freccia ${avg(all(i), f)}, X ${cnt(i, 'X')}</p>${complete ? impactSummary(o, i) : ''}`).join('');
     return `<h1>Score ${o.mode.toLowerCase()}</h1><p>${new Date(o.date).toLocaleDateString('it-IT')}, ${f.n}, ${esc(o.dist)} m, ${o.ends} volée da ${o.per} frecce</p>` + order.map((i, pos) => {
         let run = 0; const t = all(i);
         return `<section><h2>${o.mode == 'Gara' ? pos + 1 + '° ' : ''}${esc(o.names[i])}</h2><div class="scroll"><table><tr><th>Volée</th><th colspan="${o.per}">Frecce</th><th>Tot.</th><th>Progr.</th><th>Media</th></tr>
 ${o.data[i].map((l, e) => { const r = [...l].sort((a, b) => val(b, f) - val(a, f) || (b.v == 'X') - (a.v == 'X')); run += sum(l, f); return `<tr><td>${o === S ? `<button class="noprint" data-a="edit" data-v="${i},${e}">${e + 1} ✎</button>` : e + 1}</td>${Array.from({ length: o.per }, (_, k) => `<td>${r[k]?.v ?? ''}</td>`).join('')}<td>${l.length ? sum(l, f) : ''}</td><td>${l.length ? run : ''}</td><td>${avg(l, f)}</td></tr>` }).join('')}</table></div>
-<p><b>Totale ${sum(t, f)}</b> su ${t.length} frecce. Media freccia ${avg(t, f)}. ${f.field ? '6' : '10+X'}: ${cnt(i)}, X: ${cnt(i, 'X')}.</p>${o.mode == 'Gara' ? '<div class="sign"><div>Firma arciere</div><div>Firma marcatore</div></div>' : ''}</section>`
+<p><b>Totale ${sum(t, f)}</b> su ${t.length} frecce. Media freccia ${avg(t, f)}. ${f.field ? '6' : '10+X'}: ${cnt(i)}, X: ${cnt(i, 'X')}.</p>${complete ? impactSummary(o, i) : ''}${o.mode == 'Gara' ? '<div class="sign"><div>Firma arciere</div><div>Firma marcatore</div></div>' : ''}</section>`
     }).join('')
 }
 

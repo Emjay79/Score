@@ -836,6 +836,65 @@ button:not(.go):not([aria-pressed=true]):hover {
     font-size: .85rem
 }
 
+.impact-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    color: var(--mut);
+    font-size: .82rem
+}
+
+.impact-legend span {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #000;
+    border-radius: 50%;
+    background: rgba(255, 0, 200, .5)
+}
+
+.impact-summary {
+    margin: 18px 0;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    break-inside: avoid
+}
+
+.impact-summary h3 {
+    margin: 0 0 10px;
+    font: 600 1.25rem/1.1 'Barlow Condensed', sans-serif
+}
+
+.impact-map-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 220px));
+    justify-content: center;
+    gap: 12px
+}
+
+.impact-map-item {
+    min-width: 0;
+    text-align: center
+}
+
+.impact-map-item h4 {
+    margin: 0 0 6px;
+    font: 600 1rem/1.1 'Barlow Condensed', sans-serif
+}
+
+.impact-map {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: radial-gradient(#2f6b4d, #173d2c);
+    border-radius: 12px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact
+}
+
 @media screen and (max-width: 640px) {
     .target-layout {
         grid-template-columns: 88px minmax(0, 1fr);
