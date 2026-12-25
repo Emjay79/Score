@@ -32,6 +32,8 @@ let step = 1;
 function go(n) { if (n > step) { step = n; setTimeout(() => [...document.querySelectorAll('#app h2')].pop().scrollIntoView({ behavior: 'smooth' })) } }
 function home() { return homeAll().split('<h2>').slice(0, step + 1).join('<h2>') + (step == 2 ? '<p><button class="go" data-a="ok">Avanti</button></p>' : '') }
 function homeAll() {
+    const tri = F[cfg.face]?.tri;
+    if (tri) cfg.per = 3;
     return `<div class="hero"><h1>Segnapunti Tiro con Arco</h1></div>
 ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>' : ''}
 <h2>Tipo di sessione</h2><div class="row">${['Allenamento', 'Gara'].map(m => `<button data-a="mode" data-v="${m}" aria-pressed="${step > 1 && cfg.mode == m}">${m}</button>`).join('')}</div>
@@ -40,7 +42,7 @@ ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>
 <div class="row"><label>Società <input data-c="club" value="${esc(cfg.club ?? '')}"></label></div>
 <h2>Bersaglio</h2><div class="faces">${Object.entries(F).map(([k, f]) => `<button data-a="face" data-v="${k}" aria-pressed="${step > 3 && cfg.face == k}">${face(f)}${f.n}</button>`).join('')}</div>
 <h2>Volé</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-<label>Frecce <select data-c="per">${[3, 6].map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>Frecce <select data-c="per" ${tri ? 'disabled' : ''}>${(tri ? [3] : [3, 6]).map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select>${tri ? '<small>Il bersaglio triplo permette 3 frecce per volée.</small>' : ''}</label>
 <label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
 <p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>
 <button class="go" data-a="start">Inizia a segnare</button>`}
@@ -66,12 +68,13 @@ function tint(v, f) { if (v == null) return ''; const s = v == 'X' ? top_(f) : +
 function play() {
     const f = F[S.face], l = cur();
     return `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>
+${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}
 <div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div>
 <p class="mut">Media freccia ${avg(l, f)}</p>
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}
 ${S.input == 'bersaglio' ? `<button data-a="zoom" aria-pressed="${zoom > 1}">Ingrandisci</button>` : ''}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
-            : `<p class="mut">Tocca, trascina per correggere e rilascia. Fuori dal bersaglio vale M.</p><svg id="tgt" viewBox="${box(f).map((v, i) => (v + (i < 2 ? -1 : 2)) / zoom).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
+            : `<p class="mut">Tocca, trascina per correggere e rilascia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><svg id="tgt" viewBox="${box(f).map((v, i) => (v + (i < 2 ? -1 : 2)) / zoom).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
 <div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
 }
 const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="${.22 / zoom ** .5}" fill="${c}" stroke="#000" stroke-width=".07"/>`;
@@ -143,7 +146,10 @@ function render() {
 document.addEventListener('change', e => {
     const t = e.target;
     if (t.id == 'np') { const n = Math.min(12, Math.max(1, +t.value || 1)); cfg.names = Array.from({ length: n }, (_, i) => cfg.names[i] || ''); render() }
-    if (t.dataset.c) cfg[t.dataset.c] = t.type == 'checkbox' ? t.checked : t.value
+    if (t.dataset.c) {
+        cfg[t.dataset.c] = t.type == 'checkbox' ? t.checked : t.value;
+        if (t.dataset.c == 'per' && F[cfg.face].tri) cfg.per = 3;
+    }
 });
 document.addEventListener('input', e => { if (e.target.dataset.n) cfg.names[e.target.dataset.n] = e.target.value });
 document.addEventListener('click', e => {
@@ -161,7 +167,8 @@ document.addEventListener('click', e => {
         if (S && !confirmStart) { confirmStart = true; msg = 'C’è una sessione non salvata: premi ancora “Inizia a segnare” per sostituirla.' } else {
             confirmStart = false;
             const ends = Math.min(40, Math.max(1, parseInt(cfg.ends) || 1)), names = cfg.names.map((n, i) => n.trim() || 'Arciere ' + (i + 1));
-            S = { ...cfg, id: Date.now(), date: new Date().toISOString(), names, ends, per: +cfg.per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
+            const per = F[cfg.face].tri ? 3 : +cfg.per;
+            S = { ...cfg, id: Date.now(), date: new Date().toISOString(), names, ends, per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
         }
     }
     if (a == 'resume') { view = 'play'; shown = null }
@@ -178,5 +185,11 @@ document.addEventListener('click', e => {
     store('arco-now', S); render(); if (['next', 'start', 'hist', 'card', 'home', 'open'].includes(a)) scrollTo(0, 0)
 });
 let confirmStart = false;
-if (S) S.data.flat().forEach(l => fix(l, F[S.face]));
+if (S) {
+    if (F[S.face].tri) {
+        S.per = 3;
+        S.data.forEach(arrows => arrows.forEach(l => l.splice(3)));
+    }
+    S.data.flat().forEach(l => fix(l, F[S.face]));
+}
 render();
