@@ -1,0 +1,10 @@
+:root {
+    color-scheme: light dark;
+}
+
+body {
+    max-width: 640px;
+    margin: auto;
+    padding: 20px;
+    font: 17px/1.6 system-ui, sans-serif;
+}
