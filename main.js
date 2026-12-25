@@ -117,11 +117,9 @@ function previewScore(p) {
     return candidate.v;
 }
 function preview(p) {
-    const v = previewScore(p), view = autoView || box(F[S.face]), w = 1.8, h = 1.25, gap = .25;
-    const x = Math.max(view[0], Math.min(view[0] + view[2] - w, p.x + gap));
-    let y = p.y - h - gap;
-    if (y < view[1]) y = p.y + gap;
-    y = Math.max(view[1], Math.min(view[1] + view[3] - h, y));
+    const v = previewScore(p), view = autoView || box(F[S.face]), w = 1.8, h = 1.25, gap = 1;
+    const x = Math.max(view[0], Math.min(view[0] + view[2] - w, p.x - w - gap));
+    const y = Math.max(view[1], Math.min(view[1] + view[3] - h, p.y - h - gap));
     return `<circle cx="${p.x}" cy="${p.y}" r=".11" fill="#d100d1" stroke="#000" stroke-width=".035"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".225" fill="#fff" stroke="#172" stroke-width=".06"/><text x="${x + w / 2}" y="${y + .9}" text-anchor="middle" font-size=".8" font-weight="700" fill="#172">${v}</text>`;
 }
 
