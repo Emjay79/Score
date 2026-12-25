@@ -11,7 +11,7 @@ const COL = ['#fff', '#fff', '#222', '#222', '#35a7e0', '#35a7e0', '#e8403a', '#
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
-let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 12, per: 6, input: 'tasti', comp: false, dist: '70' };
+let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, dist: '18' };
 let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null;
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
@@ -74,13 +74,11 @@ const cur = () => S.data[S.a][S.e];
 function tint(v, f) { if (v == null) return ''; const s = v == 'X' ? top_(f) : +v, c = v == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `background:${c};color:${c == '#222' ? '#fff' : '#111'}` }
 function play() {
     const f = F[S.face], l = cur();
-    return `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>
-${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}
-<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div>
-<p class="mut">Media freccia ${avg(l, f)}</p>
+    const score = `<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div><p class="mut">Media freccia ${avg(l, f)}</p>`;
+    return `${S.input == 'tasti' ? `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>${score}${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}` : ''}
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
-            : `<p class="mut">Tocca, trascina per correggere e rilascia. Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg>`}
+            : `<p class="mut">Tocca, trascina per correggere e rilascia. Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
 <div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
 }
 const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke="#000" stroke-width=".07"/>`;

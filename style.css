@@ -349,7 +349,8 @@ body {
 nav {
     background: var(--brand);
     padding: 6px;
-    border-radius: 40px
+    border-radius: 40px;
+    margin-bottom: 14px
 }
 
 nav button {
@@ -786,5 +787,84 @@ button:not(.go):not([aria-pressed=true]):hover {
         width: 100%;
         margin-left: 0;
         text-align: right
+    }
+}
+
+.target-layout {
+    display: grid;
+    grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px
+}
+
+.target-score {
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px
+}
+
+.target-score h3 {
+    margin: 0 0 8px;
+    font: 600 1.1rem/1.1 'Barlow Condensed', sans-serif
+}
+
+.target-score .slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    justify-items: center
+}
+
+.target-score .slots span {
+    width: min(42px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+    font-size: 1.2rem
+}
+
+.target-score .slots .tot {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 2rem;
+    text-align: center
+}
+
+.target-score .mut {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: .85rem
+}
+
+@media screen and (max-width: 640px) {
+    .target-layout {
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 8px
+    }
+
+    .target-score {
+        padding: 6px
+    }
+
+    .target-score h3 {
+        font-size: .95rem
+    }
+
+    .target-score .slots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px
+    }
+
+    .target-score .slots span {
+        width: 30px;
+        font-size: 1rem
+    }
+
+    .target-score .slots .tot {
+        font-size: 1.55rem
+    }
+
+    .target-score .mut {
+        font-size: .72rem
     }
 }
