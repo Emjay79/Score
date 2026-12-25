@@ -95,7 +95,10 @@ ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' 
 const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke="#000" stroke-width=".07"/>`;
 
 function add(v, pos) { if (cur().length >= S.per) return; cur().push({ v, o: v, ...pos }); fix(cur(), F[S.face]); store('arco-now', S); render() }
-function point(ev) { const s = $('tgt'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(s.getScreenCTM().inverse()); return p }
+function point(ev) {
+    const s = $('tgt'), offset = ev.pointerType == 'touch' && F[S.face].tri ? { x: 24, y: 32 } : { x: 0, y: 0 };
+    return new DOMPoint(ev.clientX - offset.x, ev.clientY - offset.y).matrixTransform(s.getScreenCTM().inverse());
+}
 function zoomAt(f, p) {
     const b = box(f), w = b[2] / 2, h = b[3] / 2;
     let cy = 0;
