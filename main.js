@@ -11,8 +11,9 @@ const COL = ['#fff', '#fff', '#222', '#222', '#35a7e0', '#35a7e0', '#e8403a', '#
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
+const DROPBOX_APP_KEY = 's2boicb38vbrpz2', DROPBOX_REDIRECT_URI = 'https://emjay79.github.io/Score/', DROPBOX_OAUTH_KEY = 'score-dropbox-oauth';
 let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, dist: '18' };
-let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null;
+let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null, dropboxToken = null;
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
 const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
@@ -175,22 +176,176 @@ function card() {
     const o = shown || S; return table(o) + `<div class="row noprint">
 ${o === S ? '<button data-a="resume">Torna all’inserimento</button><button class="go" data-a="save">Salva nello storico</button>' : ''}
 ${!window.claude || dl ? '<button data-a="csv">Esporta CSV</button>' : ''}
+${window.location.origin + window.location.pathname == DROPBOX_REDIRECT_URI ? '<button data-a="dropboxCsv">Salva CSV su Dropbox</button><button data-a="dropboxPdf">Salva PDF su Dropbox</button>' : ''}
 ${window.claude ? '<span class="mut">Per stampare o salvare in PDF usa Esporta → PDF nel menu dell’artifact.</span>' : '<button data-a="print">Stampa / PDF</button>'}</div>`
 }
 
 function history_() { return `<h1>Storico</h1>` + (hist.length ? [...hist].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask == o.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`).join('') : '<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>') }
 
-async function csv() {
-    const o = shown || S, f = F[o.face], q = s => { s = String(s); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' };
+function csvData(o) {
+    const f = F[o.face], q = s => { s = String(s); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' };
     let t = 'Data;Tipo;Bersaglio;Distanza;Arciere;Volée;Frecce;Totale;Media\n';
     o.names.forEach((n, i) => o.data[i].forEach((l, e) => t += [o.date.slice(0, 10), o.mode, f.n, o.dist, n, e + 1, l.map(a => a.v).join(' '), sum(l, f), avg(l, f)].map(q).join(';') + '\n'));
-    const data = '\ufeff' + t, filename = `score-${o.date.slice(0, 10)}.csv`;
+    return '\ufeff' + t
+}
+async function csv() {
+    const o = shown || S, data = csvData(o), filename = `score-${o.date.slice(0, 10)}.csv`;
     if (dl) { try { await dl.save({ filename, data }) } catch (e) { msg = 'File non salvato. Riprova se vuoi scaricarlo.'; render() } return }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv' })); a.download = filename; a.click()
 }
 
+function loadPdfLibrary() {
+    if (window.html2pdf) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js';
+        script.integrity = 'sha384-aBc0BOllaGWrQx51DYt978St/L7B+21jzNGc4N/jnGD0NxGwj8S/ftRgW0AkXIak';
+        script.crossOrigin = 'anonymous';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Libreria PDF non disponibile. Controlla la connessione e riprova.'));
+        document.head.append(script);
+    });
+}
+
+async function pdfBlob(o) {
+    await loadPdfLibrary();
+    const element = document.createElement('div');
+    element.className = 'pdf-export';
+    element.innerHTML = table(o);
+    element.querySelectorAll('.noprint').forEach(node => node.remove());
+    Object.assign(element.style, { position: 'fixed', left: '-10000px', top: '0', width: '1000px', padding: '16px', background: '#fff', color: '#000' });
+    document.body.append(element);
+    try {
+        const worker = window.html2pdf().set({
+            margin: 8,
+            image: { type: 'jpeg', quality: .95 },
+            html2canvas: { scale: 1.5, useCORS: true, windowWidth: 1000 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'] }
+        }).from(element).toPdf();
+        return await worker.output('blob');
+    } finally {
+        element.remove();
+    }
+}
+
+function randomDropboxString() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+}
+function base64Url(data) {
+    return btoa(String.fromCharCode(...new Uint8Array(data))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function getDropboxExport(pending) {
+    if (pending.historyId != null) return hist.find(o => String(o.id) == String(pending.historyId));
+    return S;
+}
+function restoreDropboxCard(pending) {
+    view = 'card';
+    shown = pending?.historyId != null ? hist.find(o => String(o.id) == String(pending.historyId)) || null : null;
+}
+async function beginDropboxAuth(kind) {
+    if (window.location.origin + window.location.pathname != DROPBOX_REDIRECT_URI) throw new Error('Apri l’app dal suo indirizzo GitHub Pages per collegare Dropbox.');
+    const verifier = randomDropboxString(), state = randomDropboxString();
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const challenge = base64Url(digest);
+    const pending = { kind, verifier, state, historyId: shown?.id ?? null };
+    sessionStorage.setItem(DROPBOX_OAUTH_KEY, JSON.stringify(pending));
+    const url = new URL('https://www.dropbox.com/oauth2/authorize');
+    url.searchParams.set('client_id', DROPBOX_APP_KEY);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('redirect_uri', DROPBOX_REDIRECT_URI);
+    url.searchParams.set('code_challenge', challenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+    url.searchParams.set('token_access_type', 'online');
+    url.searchParams.set('scope', 'files.content.write');
+    url.searchParams.set('state', state);
+    window.location.assign(url);
+}
+async function createDropboxFile(blob, filename) {
+    if (!dropboxToken) throw new Error('Autorizzazione Dropbox mancante.');
+    const response = await fetch('https://content.dropboxapi.com/2/files/upload', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${dropboxToken}`,
+            'Dropbox-API-Arg': JSON.stringify({ path: `/${filename}`, mode: 'overwrite', autorename: false, mute: true }),
+            'Content-Type': 'application/octet-stream'
+        },
+        body: blob
+    });
+    if (!response.ok) {
+        let details = '';
+        try { details = (await response.json()).error_summary } catch (e) { details = response.statusText }
+        throw new Error(details || `Errore Dropbox ${response.status}.`);
+    }
+}
+async function dropboxExport(kind) {
+    try {
+        const o = shown || S;
+        if (!o) throw new Error('Nessuno score da esportare.');
+        if (!dropboxToken) {
+            await beginDropboxAuth(kind);
+            return;
+        }
+        const extension = kind == 'csv' ? 'csv' : 'pdf';
+        const filename = `score-${o.date.slice(0, 10)}-${o.id}.${extension}`;
+        const blob = kind == 'csv'
+            ? new Blob([csvData(o)], { type: 'text/csv;charset=utf-8' })
+            : await pdfBlob(o);
+        await createDropboxFile(blob, filename);
+        msg = `${extension.toUpperCase()} salvato nella cartella Dropbox dell’app.`;
+    } catch (e) {
+        msg = `Salvataggio Dropbox non riuscito: ${e.message}`;
+    }
+    render();
+}
+async function finishDropboxAuth() {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('code') && !params.has('error')) return;
+    let pending;
+    try {
+        pending = JSON.parse(sessionStorage.getItem(DROPBOX_OAUTH_KEY) || 'null');
+    } catch (e) {
+        msg = 'Dati temporanei Dropbox non leggibili. Riprova l’esportazione.';
+    }
+    if (pending) restoreDropboxCard(pending);
+    const code = params.get('code'), state = params.get('state'), error = params.get('error_description') || params.get('error');
+    history.replaceState(null, '', DROPBOX_REDIRECT_URI);
+    try {
+        if (error) throw new Error(error);
+        if (!pending || state != pending.state) throw new Error('Verifica OAuth non riuscita. Riprova a collegare Dropbox.');
+        const response = await fetch('https://api.dropboxapi.com/oauth2/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                code,
+                grant_type: 'authorization_code',
+                client_id: DROPBOX_APP_KEY,
+                redirect_uri: DROPBOX_REDIRECT_URI,
+                code_verifier: pending.verifier
+            })
+        });
+        const token = await response.json();
+        if (!response.ok) throw new Error(token.error_description || token.error || `Errore OAuth ${response.status}.`);
+        dropboxToken = token.access_token;
+        const o = getDropboxExport(pending);
+        if (!o) throw new Error('Score non trovato dopo il ritorno da Dropbox.');
+        const extension = pending.kind == 'csv' ? 'csv' : 'pdf';
+        const filename = `score-${o.date.slice(0, 10)}-${o.id}.${extension}`;
+        const blob = extension == 'csv'
+            ? new Blob([csvData(o)], { type: 'text/csv;charset=utf-8' })
+            : await pdfBlob(o);
+        await createDropboxFile(blob, filename);
+        msg = `${extension.toUpperCase()} salvato nella cartella Dropbox dell’app.`;
+    } catch (e) {
+        msg = `Salvataggio Dropbox non riuscito: ${e.message}`;
+    } finally {
+        sessionStorage.removeItem(DROPBOX_OAUTH_KEY);
+        render();
+    }
+}
+
 function render() {
-    $('app').innerHTML = (msg ? `<p role="status"><b>${msg}</b></p>` : '') + ({ home, play, card, hist: history_ })[view]();
+    $('app').innerHTML = (msg ? `<p role="status"><b>${esc(msg)}</b></p>` : '') + ({ home, play, card, hist: history_ })[view]();
     const s = $('tgt'); if (s) {
         let down = false;
         const pre = e => {
@@ -240,6 +395,8 @@ document.addEventListener('click', e => {
     if (a != 'del') ask = null;
     if (a == 'key') return add(v, {});
     if (a == 'csv') return csv();
+    if (a == 'dropboxCsv') return dropboxExport('csv');
+    if (a == 'dropboxPdf') return dropboxExport('pdf');
     if (a == 'print') return print();
     if (a == 'home') { view = 'home'; shown = null; step = 1 }
     if (a == 'hist') { view = 'hist'; shown = null }
@@ -275,4 +432,5 @@ if (S) {
     }
     S.data.flat().forEach(l => fix(l, F[S.face]));
 }
+finishDropboxAuth();
 render();
