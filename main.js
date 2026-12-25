@@ -96,7 +96,7 @@ const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke
 
 function add(v, pos) { if (cur().length >= S.per) return; cur().push({ v, o: v, ...pos }); fix(cur(), F[S.face]); store('arco-now', S); render() }
 function point(ev) {
-    const s = $('tgt'), offset = ev.pointerType == 'touch' && F[S.face].tri ? { x: 24, y: 32 } : { x: 0, y: 0 };
+    const s = $('tgt'), offset = ev.pointerType == 'touch' && F[S.face].tri ? { x: 32, y: 48 } : { x: 0, y: 0 };
     return new DOMPoint(ev.clientX - offset.x, ev.clientY - offset.y).matrixTransform(s.getScreenCTM().inverse());
 }
 function zoomAt(f, p) {
