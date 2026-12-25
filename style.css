@@ -896,6 +896,16 @@ button:not(.go):not([aria-pressed=true]):hover {
     grid-template-columns: 1fr;
 }
 
+.pdf-export .pdf-player {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.pdf-export .pdf-player:not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+}
+
 .pdf-export .scroll {
     overflow: visible;
 }

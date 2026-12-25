@@ -158,18 +158,22 @@ function sheets(o, i, f) {
 <tr><td class="nb" colspan="5"><b>Totale</b></td><td>${st + 10 >= o.ends ? run : t[0]}</td><td>${(st + 10 >= o.ends ? n(10) : t[1]) || ''}</td><td>${(st + 10 >= o.ends ? n(9) : t[2]) || ''}</td></tr></table>
 <div class="sign"><div>Arciere</div><div>Marcatore</div></div></div>`} return out
 }
-function table(o) {
+function table(o, forPdf = false) {
     const f = F[o.face]; let order = o.names.map((n, i) => i);
     const all = i => o.data[i].flat(), cnt = (i, x) => all(i).filter(a => x == 'X' ? a.v == 'X' : val(a, f) == top_(f)).length;
     const complete = o.data.every(player => player.length >= o.ends && player.slice(0, o.ends).every(l => l.length >= o.per));
     if (o.mode == 'Gara') order.sort((a, b) => sum(all(b), f) - sum(all(a), f) || cnt(b) - cnt(a) || cnt(b, 'X') - cnt(a, 'X'));
-    if (is18(o)) return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i => sheets(o, i, f)).join('')}</div>` + order.map(i => `<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i), f)}, media freccia ${avg(all(i), f)}, X ${cnt(i, 'X')}</p>${complete ? impactSummary(o, i) : ''}`).join('');
-    return `<h1>Score ${o.mode.toLowerCase()}</h1><p>${new Date(o.date).toLocaleDateString('it-IT')}, ${f.n}, ${esc(o.dist)} m, ${o.ends} volée da ${o.per} frecce</p>` + order.map((i, pos) => {
+    if (is18(o) && !forPdf) return `<h1 class="noprint">Score ${o.mode.toLowerCase()} 18 m</h1><div class="grid">${order.map(i => sheets(o, i, f)).join('')}</div>` + order.map(i => `<p class="noprint">${esc(o.names[i])}: totale ${sum(all(i), f)}, media freccia ${avg(all(i), f)}, X ${cnt(i, 'X')}</p>${complete ? impactSummary(o, i) : ''}`).join('');
+    const heading = `<h1>Score ${o.mode.toLowerCase()}</h1><p>${new Date(o.date).toLocaleDateString('it-IT')}, ${f.n}, ${esc(o.dist)} m, ${o.ends} volée da ${o.per} frecce</p>`;
+    const sections = order.map((i, pos) => {
         let run = 0; const t = all(i);
         return `<section><h2>${o.mode == 'Gara' ? pos + 1 + '° ' : ''}${esc(o.names[i])}</h2><div class="scroll"><table><tr><th>Volée</th><th colspan="${o.per}">Frecce</th><th>Tot.</th><th>Progr.</th><th>Media</th></tr>
 ${o.data[i].map((l, e) => { const r = [...l].sort((a, b) => val(b, f) - val(a, f) || (b.v == 'X') - (a.v == 'X')); run += sum(l, f); return `<tr><td>${o === S ? `<button class="noprint" data-a="edit" data-v="${i},${e}">${e + 1} ✎</button>` : e + 1}</td>${Array.from({ length: o.per }, (_, k) => `<td>${r[k]?.v ?? ''}</td>`).join('')}<td>${l.length ? sum(l, f) : ''}</td><td>${l.length ? run : ''}</td><td>${avg(l, f)}</td></tr>` }).join('')}</table></div>
 <p><b>Totale ${sum(t, f)}</b> su ${t.length} frecce. Media freccia ${avg(t, f)}. ${f.field ? '6' : '10+X'}: ${cnt(i)}, X: ${cnt(i, 'X')}.</p>${complete ? impactSummary(o, i) : ''}${o.mode == 'Gara' ? '<div class="sign"><div>Firma arciere</div><div>Firma marcatore</div></div>' : ''}</section>`
-    }).join('')
+    });
+    return forPdf
+        ? sections.map(section => `<div class="pdf-player">${heading}${section}</div>`).join('')
+        : heading + sections.join('');
 }
 
 function card() {
@@ -211,7 +215,7 @@ async function pdfBlob(o) {
     await loadPdfLibrary();
     const element = document.createElement('div');
     element.className = 'pdf-export';
-    element.innerHTML = table(o);
+    element.innerHTML = table(o, true);
     element.querySelectorAll('button').forEach(button => button.replaceWith(document.createTextNode(button.textContent)));
     Object.assign(element.style, { width: '100%', padding: '16px', background: '#fff', color: '#000', visibility: 'hidden' });
     for (const [property, value] of Object.entries({ '--bg': '#fff', '--card': '#fff', '--ink': '#000', '--mut': '#333', '--line': '#888' })) {
