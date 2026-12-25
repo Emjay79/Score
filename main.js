@@ -213,7 +213,7 @@ async function pdfBlob(o) {
     element.className = 'pdf-export';
     element.innerHTML = table(o);
     element.querySelectorAll('.noprint').forEach(node => node.remove());
-    Object.assign(element.style, { position: 'fixed', left: '-10000px', top: '0', width: '1000px', padding: '16px', background: '#fff', color: '#000' });
+    Object.assign(element.style, { width: '1000px', padding: '16px', background: '#fff', color: '#000', visibility: 'hidden' });
     document.body.append(element);
     try {
         const worker = window.html2pdf().set({
@@ -222,7 +222,13 @@ async function pdfBlob(o) {
             html2canvas: { scale: 1.5, useCORS: true, windowWidth: 1000 },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
             pagebreak: { mode: ['css', 'legacy'] }
-        }).from(element).toPdf();
+        }).from(element);
+        await worker.toContainer();
+        const clone = (await worker.get('container')).querySelector('.pdf-export');
+        if (!clone) throw new Error('Impossibile preparare il contenuto del PDF.');
+        clone.style.visibility = 'visible';
+        element.remove();
+        await worker.toPdf();
         return await worker.output('blob');
     } finally {
         element.remove();
