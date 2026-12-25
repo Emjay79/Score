@@ -78,7 +78,7 @@ function play() {
     return `${S.input == 'tasti' ? `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>${score}${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}` : ''}
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
-            : `<p class="mut">Tocca, trascina per correggere e rilascia. Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
+            : `<p class="mut">Tocca, trascina per correggere e rilascia: il punteggio appare accanto al punto selezionato. ${f.tri ? 'Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. ' : ''}Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
 <div class="row bar"><button data-a="undo">Cancella ultima</button><button data-a="prev">Indietro</button><button class="go" data-a="next" ${l.length < S.per ? 'disabled style="opacity:.5"' : ''}>Conferma volée</button><button data-a="card">Vedi score</button></div>`
 }
 const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".22" fill="${c}" stroke="#000" stroke-width=".07"/>`;
@@ -98,6 +98,20 @@ function shot(p) {
     const x = p.x, y = p.y - c[i], d = Math.hypot(x, y); let s = d <= .5 ? 'X' : top_(f) + 1 - Math.max(1, Math.ceil(d));
     if (s != 'X' && s < f.min) s = 'M'; if (S.comp && f.d == 40 && !f.field && s == 10) s = 9;
     return [s, { x, y, s: i }]
+}
+function previewScore(p) {
+    const [v, pos] = shot(p), candidate = { v, o: v, ...pos };
+    const arrows = [...cur(), candidate].map(a => ({ ...a }));
+    fix(arrows, F[S.face]);
+    return candidate.v;
+}
+function preview(p) {
+    const v = previewScore(p), view = autoView || box(F[S.face]), w = 1.8, h = 1.25, gap = .25;
+    const x = Math.max(view[0], Math.min(view[0] + view[2] - w, p.x + gap));
+    let y = p.y - h - gap;
+    if (y < view[1]) y = p.y + gap;
+    y = Math.max(view[1], Math.min(view[1] + view[3] - h, y));
+    return `<circle cx="${p.x}" cy="${p.y}" r=".11" fill="#d100d1" stroke="#000" stroke-width=".035"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".225" fill="#fff" stroke="#172" stroke-width=".06"/><text x="${x + w / 2}" y="${y + .9}" text-anchor="middle" font-size=".8" font-weight="700" fill="#172">${v}</text>`;
 }
 
 const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3;
@@ -152,16 +166,19 @@ function render() {
         let down = false;
         const pre = e => {
             const p = point(e);
-            $('pre').innerHTML = dot(p.x, p.y, '#d100d1');
+            $('pre').innerHTML = preview(p);
         };
         s.onpointerdown = e => {
             down = true;
             s.setPointerCapture(e.pointerId);
-            zoomAt(F[S.face], point(e));
-            s.setAttribute('viewBox', autoView.join(' '));
+            if (F[S.face].tri) {
+                zoomAt(F[S.face], point(e));
+                s.setAttribute('viewBox', autoView.join(' '));
+            }
             pre(e);
         };
-        s.onpointermove = e => down && pre(e);
+        s.onpointermove = e => { if (down) pre(e) };
+        s.onpointerleave = () => { if (!down) $('pre').innerHTML = '' };
         s.onpointerup = e => {
             if (down) {
                 down = false;
