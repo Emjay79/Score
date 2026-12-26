@@ -4,8 +4,8 @@ const F = {
     a80r: { n: '80 cm ridotto 5-10', d: 80, u: 4, min: 5 },
     a40: { n: '40 cm indoor', d: 40, u: 2, min: 1 },
     a40t: { n: '40 cm tripla verticale', d: 40, u: 2, min: 6, tri: 1 },
-    c80: { n: 'Campagna 80 cm', d: 80, u: 80 / 12, min: 1, field: 1 },
-    c40: { n: 'Campagna 40 cm', d: 40, u: 40 / 12, min: 1, field: 1 }
+    c80: { n: 'Campagna 80 cm', d: 80, u: 80 / 12, min: 1, field: 1, disabled: 1 },
+    c40: { n: 'Campagna 40 cm', d: 40, u: 40 / 12, min: 1, field: 1, disabled: 1 }
 };
 const COL = ['#fff', '#fff', '#222', '#222', '#35a7e0', '#35a7e0', '#e8403a', '#e8403a', '#ffdf2b', '#ffdf2b'];
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -41,7 +41,7 @@ ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>
 <h2>Arcieri</h2><div class="archer-form"><div class="row"><label>Partecipanti <input type="number" id="np" min="1" max="12" value="${cfg.names.length}"></label></div>
 <div class="row">${cfg.names.map((n, i) => `<input data-n="${i}" placeholder="Arciere ${i + 1}" value="${esc(n)}">`).join('')}</div>
 <div class="row"><label>Società <input data-c="club" value="${esc(cfg.club ?? '')}"></label></div></div>
-<h2>Bersaglio</h2><div class="faces">${Object.entries(F).map(([k, f]) => `<button data-a="face" data-v="${k}" aria-pressed="${step > 3 && cfg.face == k}">${face(f)}${f.n}</button>`).join('')}</div>
+<h2>Bersaglio</h2><div class="faces">${Object.entries(F).filter(([, f]) => !f.disabled).map(([k, f]) => `<button data-a="face" data-v="${k}" aria-pressed="${step > 3 && cfg.face == k}">${face(f)}${f.n}</button>`).join('')}</div>
 <h2>Volé</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 <label>Frecce <select data-c="per" ${tri ? 'disabled' : ''}>${(tri ? [3] : [3, 6]).map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select>${tri ? '<small>Il bersaglio triplo permette 3 frecce per volée.</small>' : ''}</label>
 <label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>

@@ -8,7 +8,7 @@ Demo pubblica: https://emjay79.github.io/Score/
 
 - Creare una sessione di allenamento o gara.
 - Gestire fino a 12 arcieri, con nome e società.
-- Scegliere tra i bersagli 122 cm, 80 cm, 80 cm ridotto 5-10, 40 cm indoor, bersaglio triplo verticale e facce da campagna.
+- Scegliere tra i bersagli 122 cm, 80 cm, 80 cm ridotto 5-10, 40 cm indoor e bersaglio triplo verticale.
 - Impostare numero di volée, frecce per volée e distanza.
 - Selezionare la modalità compound indoor, con il 10 conteggiato solo nel cerchio interno.
 - Inserire i punteggi dal tastierino colorato oppure toccando direttamente il bersaglio.

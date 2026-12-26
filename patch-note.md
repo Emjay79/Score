@@ -13,4 +13,5 @@ Formato: `## YYYY-MM-DD` seguito dall'elenco degli aggiornamenti della giornata.
 - Creato `patch-note.md` come registro degli aggiornamenti.
 - Modificato il README per collegare il registro degli aggiornamenti.
 - Convertito il registro in formato giornaliero, con tutti gli interventi della giornata raccolti nella stessa sezione.
+- Disabilitate momentaneamente dalla configurazione della nuova sessione le scelte dei bersagli da tiro di campagna 80 cm e 40 cm.
 
