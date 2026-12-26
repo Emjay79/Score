@@ -101,7 +101,7 @@ function point(ev) {
     return new DOMPoint(ev.clientX - offset.x, ev.clientY - offset.y).matrixTransform(s.getScreenCTM().inverse());
 }
 function zoomAt(f, p) {
-    const b = box(f), w = b[2] / 2, h = b[3] / 2;
+    const b = box(f), w = b[2] * 2 / 3, h = b[3] * 2 / 3;
     let cy = 0;
     if (f.tri) {
         cy = centers(f).reduce((nearest, y) => Math.abs(p.y - y) < Math.abs(p.y - nearest) ? y : nearest, centers(f)[0]);
