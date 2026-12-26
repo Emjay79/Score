@@ -63,38 +63,11 @@ Lo score mostra tutte le volée, i totali progressivi, le medie e gli eventuali 
 7. Premi **Conferma volée** per passare all'arciere successivo o alla volée successiva.
 8. Usa **Vedi score** per controllare il riepilogo e esportarlo o salvarlo nello storico.
 
-## Avvio locale
-
-Essendo un'applicazione statica, basta un server HTTP. Per esempio:
-
-```powershell
-python -m http.server 4173 --bind 127.0.0.1
-```
-
-Quindi apri `http://127.0.0.1:4173/`.
-
-In alternativa è sufficiente pubblicare i file su qualsiasi hosting statico, come GitHub Pages.
-
-## Struttura del progetto
-
-- `index.html`: struttura della pagina principale.
-- `main.js`: gestione sessioni, punteggi, score, storico, esportazioni e Dropbox.
-- `style.css`: layout responsive e temi dell'app.
-- `privacy.html`: informativa sulla privacy.
-- `main-privacy.js` e `style-privacy.css`: pagina informativa.
-- `docs/screenshots/`: immagini utilizzate in questo README.
 
 ## Esportazione su Dropbox
 
 La scheda dello score offre l'esportazione CSV e PDF su Dropbox quando l'app è aperta da `https://emjay79.github.io/Score/`.
 
-Configurazione richiesta:
-
-- accesso **App folder**;
-- permesso `files.content.write`;
-- redirect URI esatto: `https://emjay79.github.io/Score/`.
-
-L'autorizzazione usa OAuth PKCE. Non inserire un App secret nel codice: i file vengono creati nella cartella dedicata dell'app Dropbox.
 
 ## Privacy e dati
 
