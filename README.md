@@ -74,3 +74,7 @@ La scheda dello score offre l'esportazione CSV e PDF su Dropbox quando l'app è 
 Sessioni, nomi, società e punteggi vengono salvati nel `localStorage` del browser. Lo sviluppatore non riceve automaticamente i dati inseriti. Cancellando i dati dell'app o del browser vengono eliminati anche la sessione e lo storico presenti sul dispositivo.
 
 Per i dettagli sull'uso di Dropbox e Google Fonts consulta [privacy.html](privacy.html).
+
+## Aggiornamenti
+
+Gli aggiornamenti sono documentati giorno per giorno in [patch-note.md](patch-note.md).
