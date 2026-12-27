@@ -5,6 +5,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Segnapunti arco</title>
+    <meta name="theme-color" content="#19344d">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="claude:search"
         content="Segnapunti per il tiro con l’arco in allenamento o in gara. Si scelgono arcieri, bersaglio e volée, si inseriscono i punti a tasti o toccando il bersaglio e si ottengono score, medie e storico.">
     <link
@@ -19,6 +23,11 @@
         <div id="app"></div>
     </main>
     <script src="main.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+        }
+    </script>
 </body>
 
 </html>

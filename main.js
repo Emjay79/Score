@@ -127,7 +127,7 @@ function preview(p) {
     return `<circle cx="${p.x}" cy="${p.y}" r=".11" fill="#d100d1" stroke="#000" stroke-width=".035"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".225" fill="#fff" stroke="#172" stroke-width=".06"/><text x="${x + w / 2}" y="${y + .9}" text-anchor="middle" font-size=".8" font-weight="700" fill="#172">${v}</text>`;
 }
 
-const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3;
+const is18 = o => (o.face == 'a40' || o.face == 'a40t') && o.per == 3 && o.dist == 18;
 function impactMapSvg(arrows, f, label) {
     const mean = impactMean(arrows, f);
     return `<div class="impact-map-item"><h4>${label}</h4><svg class="impact-map" role="img" aria-label="${label}" width="240" height="240" viewBox="${box(f).join(' ')}">${circles(f, 0)}${dots(arrows, f)}${mean ? meanImpactMarker(mean) : ''}</svg>${mean ? '<p class="impact-legend"><span aria-hidden="true"></span>Media impatti</p>' : ''}</div>`;
