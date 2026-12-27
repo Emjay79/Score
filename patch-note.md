@@ -28,4 +28,5 @@ Formato: `## YYYY-MM-DD` seguito dall'elenco degli aggiornamenti della giornata.
 - Aggiornata al 27 dicembre 2026 la data di ultimo aggiornamento dell'informativa privacy.
 - Aggiunti filtri per bersaglio e distanza al grafico dello storico, per confrontare sessioni omogenee.
 - Modificata la strategia del service worker: risorse locali aggiornate dalla rete con fallback alla cache offline.
+- Aggiunto il timer di tiro manuale negli allenamenti, disattivabile in configurazione e con segnale acustico a fine tempo.
 

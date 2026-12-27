@@ -12,9 +12,9 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
 const DROPBOX_APP_KEY = 's2boicb38vbrpz2', DROPBOX_REDIRECT_URI = 'https://emjay79.github.io/Score/', DROPBOX_OAUTH_KEY = 'score-dropbox-oauth';
-let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, dist: '18' };
+let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, timer: true, dist: '18' };
 let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null, dropboxToken = null;
-let historyFilters = { face: 'all', dist: 'all' };
+let historyFilters = { face: 'all', dist: 'all' }, shotTimerAudio = null;
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
 const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
@@ -47,11 +47,91 @@ ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>
 <label>Frecce <select data-c="per" ${tri ? 'disabled' : ''}>${(tri ? [3] : [3, 6]).map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select>${tri ? '<small>Il bersaglio triplo permette 3 frecce per volée.</small>' : ''}</label>
 <label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
 ${F[cfg.face].d == 40 ? `<p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>` : ''}
+${cfg.mode == 'Allenamento' ? `<p><label><input type="checkbox" data-c="timer" ${cfg.timer ? 'checked' : ''}> Timer di tiro (40 secondi per freccia, con segnale acustico)</label></p>` : ''}
 <button class="go" data-a="start">Inizia a segnare</button>`}
 
 const val = (a, f) => a.v == 'M' ? 0 : a.v == 'X' ? top_(f) : +a.v;
 const sum = (l, f) => l.reduce((t, a) => t + val(a, f), 0);
 const avg = (l, f) => l.length ? (sum(l, f) / l.length).toFixed(2).replace('.', ',') : '–';
+function shotTimerDuration() { return Math.max(1, +S.per || 3) * 40000 }
+function formatShotTimer(milliseconds) {
+    const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+    return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+function playShotTimerSignal() {
+    if (!shotTimerAudio || shotTimerAudio.state != 'running') return false;
+    const start = shotTimerAudio.currentTime;
+    [0, .28].forEach(delay => {
+        const oscillator = shotTimerAudio.createOscillator(), gain = shotTimerAudio.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 880;
+        gain.gain.setValueAtTime(.0001, start + delay);
+        gain.gain.exponentialRampToValueAtTime(.2, start + delay + .02);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + delay + .2);
+        oscillator.connect(gain);
+        gain.connect(shotTimerAudio.destination);
+        oscillator.start(start + delay);
+        oscillator.stop(start + delay + .21);
+    });
+    return true;
+}
+async function prepareShotTimerAudio() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) throw new Error('Il browser non supporta il segnale acustico.');
+    if (!shotTimerAudio || shotTimerAudio.state == 'closed') shotTimerAudio = new AudioContext();
+    if (shotTimerAudio.state != 'running') await shotTimerAudio.resume();
+    if (S?.timerAlertPending && playShotTimerSignal()) {
+        S.timerAlertPending = false;
+        store('arco-now', S);
+        const status = $('shot-timer-status');
+        if (status) status.textContent = 'Tempo scaduto.';
+    }
+}
+function timerPanel() {
+    if (S.mode != 'Allenamento' || !S.timer) return '';
+    const duration = shotTimerDuration();
+    const remaining = S.timerEndsAt ? Math.max(0, S.timerEndsAt - Date.now()) : S.timerExpired ? 0 : duration;
+    const running = Boolean(S.timerEndsAt && remaining > 0);
+    const status = S.timerExpired
+        ? S.timerAlertPending ? 'Tempo scaduto; segnale acustico non riprodotto.' : 'Tempo scaduto.'
+        : `Durata: ${S.per} frecce, ${duration / 1000} secondi.`;
+    return `<section class="shot-timer" aria-label="Timer di tiro"><div><b>Timer di tiro</b><output id="shot-timer-display" role="timer" aria-live="off">${formatShotTimer(remaining)}</output><span id="shot-timer-status" role="status">${status}</span></div><button id="shot-timer-button" data-a="${running ? 'timerStop' : 'timerStart'}">${running ? 'Ferma e azzera' : S.timerExpired ? 'Riavvia timer' : 'Avvia timer'}</button></section>`;
+}
+function tickShotTimer() {
+    if (!S?.timer || !S.timerEndsAt) return;
+    const remaining = S.timerEndsAt - Date.now(), display = $('shot-timer-display');
+    if (display) display.textContent = formatShotTimer(remaining);
+    if (remaining > 0) return;
+    S.timerEndsAt = null;
+    S.timerExpired = true;
+    S.timerAlertPending = !playShotTimerSignal();
+    store('arco-now', S);
+    if (display) display.textContent = '00:00';
+    const status = $('shot-timer-status');
+    if (status) status.textContent = S.timerAlertPending ? 'Tempo scaduto; segnale acustico non riprodotto.' : 'Tempo scaduto.';
+    const button = $('shot-timer-button');
+    if (button) { button.dataset.a = 'timerStart'; button.textContent = 'Riavvia timer' }
+}
+function resetShotTimer() {
+    if (!S) return;
+    S.timerEndsAt = null;
+    S.timerExpired = false;
+    S.timerAlertPending = false;
+}
+async function startShotTimer() {
+    let audioError = null;
+    try { await prepareShotTimerAudio() } catch (e) { audioError = e }
+    S.timerEndsAt = Date.now() + shotTimerDuration();
+    S.timerExpired = false;
+    store('arco-now', S);
+    msg = audioError ? `Timer avviato senza segnale acustico: ${audioError.message}` : '';
+    render();
+}
+function stopShotTimer() {
+    resetShotTimer();
+    store('arco-now', S);
+    render();
+}
 const dots = (l, f) => l.map(a => a.x != null ? dot(a.x, a.y + centers(f)[a.s || 0], a.v == 'M' ? '#777' : a.o && a.o != a.v ? '#999' : '#19c37d') : '').join('');
 function fix(l, f) {
     l.forEach(a => a.v = a.o ?? a.v); if (!f.tri) return;
@@ -89,6 +169,7 @@ function play() {
     const mean = impactMean(l, f);
     const score = `<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div><p class="mut">Media freccia ${avg(l, f)}</p>`;
     return `${S.input == 'tasti' ? `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>${score}${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}` : ''}
+${timerPanel()}
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
             : `<p class="mut">Tocca, trascina per correggere: il punteggio appare accanto al punto selezionato. ${f.tri ? 'Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. ' : ''}Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}${mean ? '<p class="impact-legend"><span aria-hidden="true"></span>Media impatti</p>' : ''}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${mean ? meanImpactMarker(mean) : ''}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
@@ -465,6 +546,8 @@ document.addEventListener('click', e => {
     if (a == 'dropboxCsv') return dropboxExport('csv');
     if (a == 'dropboxPdf') return dropboxExport('pdf');
     if (a == 'print') return print();
+    if (a == 'timerStart') return startShotTimer();
+    if (a == 'timerStop') return stopShotTimer();
     if (a == 'home') { view = 'home'; shown = null; step = 1 }
     if (a == 'hist') { view = 'hist'; shown = null }
     if (a == 'mode') { cfg.mode = v; go(2) }
@@ -476,14 +559,18 @@ document.addEventListener('click', e => {
             const ends = Math.min(40, Math.max(1, parseInt(cfg.ends) || 1)), names = cfg.names.map((n, i) => n.trim() || 'Arciere ' + (i + 1));
             const per = F[cfg.face].tri ? 3 : +cfg.per;
             autoView = null;
-            S = { ...cfg, id: Date.now(), date: new Date().toISOString(), names, ends, per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
+            S = { ...cfg, timer: cfg.mode == 'Allenamento' && cfg.timer, timerEndsAt: null, timerExpired: false, timerAlertPending: false, id: Date.now(), date: new Date().toISOString(), names, ends, per, a: 0, e: 0, data: names.map(() => Array.from({ length: ends }, () => [])) }; view = 'play'; shown = null
         }
     }
-    if (a == 'resume') { view = 'play'; shown = null; autoView = null }
+    if (a == 'resume') {
+        view = 'play'; shown = null; autoView = null;
+        if (S.timer && (S.timerEndsAt || S.timerAlertPending)) prepareShotTimerAudio().catch(e => { msg = `Segnale acustico non disponibile: ${e.message}`; render() });
+    }
     if (a == 'input') { S.input = v; autoView = null }
     if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]); autoView = null }
     if (a == 'next') {
         autoView = null;
+        resetShotTimer();
         if (S.editReturn) {
             const { a, e, view: returnView } = S.editReturn;
             S.a = a; S.e = e;
@@ -494,16 +581,17 @@ document.addEventListener('click', e => {
         else if (S.e < S.ends - 1) { S.a = 0; S.e++ }
         else view = 'card'
     }
-    if (a == 'prev') { autoView = null; if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
+    if (a == 'prev') { autoView = null; resetShotTimer(); if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
     if (a == 'card') { view = 'card'; shown = null }
     if (a == 'edit') { if (!S.editReturn) S.editReturn = { a: S.a, e: S.e, view }; [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
-    if (a == 'save') { delete S.editReturn; const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
+    if (a == 'save') { resetShotTimer(); delete S.editReturn; const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
     if (a == 'open') { shown = hist.find(o => o.id == v); view = 'card' }
     if (a == 'del') { if (ask == v) { hist = hist.filter(o => o.id != v); store('arco-hist', hist); ask = null } else ask = v }
     store('arco-now', S); render(); if (['next', 'start', 'hist', 'card', 'home', 'open'].includes(a)) scrollTo(0, 0)
 });
 let confirmStart = false;
 if (S) {
+    if (S.timer == null) S.timer = S.mode == 'Allenamento';
     if (F[S.face].tri) {
         S.per = 3;
         S.data.forEach(arrows => arrows.forEach(l => l.splice(3)));
@@ -512,3 +600,4 @@ if (S) {
 }
 finishDropboxAuth();
 render();
+setInterval(tickShotTimer, 250);
