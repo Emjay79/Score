@@ -428,11 +428,17 @@ document.addEventListener('click', e => {
     if (a == 'resume') { view = 'play'; shown = null; autoView = null }
     if (a == 'input') { S.input = v; autoView = null }
     if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]); autoView = null }
-    if (a == 'next') { autoView = null; if (S.a < S.names.length - 1) S.a++; else if (S.e < S.ends - 1) { S.a = 0; S.e++ } else view = 'card' }
+    if (a == 'next') {
+        autoView = null;
+        if (S.editReturn) { S.a = S.editReturn.a; S.e = S.editReturn.e; delete S.editReturn }
+        else if (S.a < S.names.length - 1) S.a++;
+        else if (S.e < S.ends - 1) { S.a = 0; S.e++ }
+        else view = 'card'
+    }
     if (a == 'prev') { autoView = null; if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
     if (a == 'card') { view = 'card'; shown = null }
-    if (a == 'edit') { [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
-    if (a == 'save') { const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
+    if (a == 'edit') { if (!S.editReturn) S.editReturn = { a: S.a, e: S.e }; [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
+    if (a == 'save') { delete S.editReturn; const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
     if (a == 'open') { shown = hist.find(o => o.id == v); view = 'card' }
     if (a == 'del') { if (ask == v) { hist = hist.filter(o => o.id != v); store('arco-hist', hist); ask = null } else ask = v }
     store('arco-now', S); render(); if (['next', 'start', 'hist', 'card', 'home', 'open'].includes(a)) scrollTo(0, 0)
