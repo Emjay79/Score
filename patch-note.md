@@ -27,4 +27,5 @@ Formato: `## YYYY-MM-DD` seguito dall'elenco degli aggiornamenti della giornata.
 - Dopo una correzione avviata dallo score finale, il pulsante "Conferma volée" riporta allo score invece che all'inserimento.
 - Aggiornata al 27 dicembre 2026 la data di ultimo aggiornamento dell'informativa privacy.
 - Aggiunti filtri per bersaglio e distanza al grafico dello storico, per confrontare sessioni omogenee.
+- Modificata la strategia del service worker: risorse locali aggiornate dalla rete con fallback alla cache offline.
 
