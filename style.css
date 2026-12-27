@@ -897,6 +897,47 @@ button:not(.go):not([aria-pressed=true]):hover {
     background: radial-gradient(#2f6b4d, #173d2c);
 }
 
+.history-chart-panel {
+    margin: 12px 0;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px
+}
+
+.history-chart-panel h2 {
+    margin-top: 0
+}
+
+.history-chart-scroll {
+    overflow-x: auto
+}
+
+.history-chart {
+    display: block;
+    max-width: none;
+    font: 12px Barlow, system-ui, sans-serif
+}
+
+.history-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 8px
+}
+
+.history-chart-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px
+}
+
+.history-chart-label i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%
+}
+
 .pdf-export .grid {
     grid-template-columns: 1fr;
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'segnapunti-arco-v1';
+const CACHE_NAME = 'segnapunti-arco-v2';
 const PDF_LIBRARY = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js';
 const APP_SHELL = [
     './',
@@ -18,7 +18,7 @@ self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
         await cache.addAll(APP_SHELL);
-        await cache.add(PDF_LIBRARY).catch(() => {});
+        await cache.add(PDF_LIBRARY);
         await self.skipWaiting();
     })());
 });

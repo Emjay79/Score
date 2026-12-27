@@ -45,7 +45,7 @@ ${S ? '<button class="go" data-a="resume">Riprendi la sessione in corso</button>
 <h2>Volé</h2><div class="row"><label>Numero <select data-c="ends">${[10, 12].map(n => `<option ${cfg.ends == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 <label>Frecce <select data-c="per" ${tri ? 'disabled' : ''}>${(tri ? [3] : [3, 6]).map(n => `<option ${cfg.per == n ? 'selected' : ''}>${n}</option>`).join('')}</select>${tri ? '<small>Il bersaglio triplo permette 3 frecce per volée.</small>' : ''}</label>
 <label>Distanza (m) <select data-c="dist">${[18, 25, 40, 50, 60, 70].map(n => `<option ${cfg.dist == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-<p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>
+${F[cfg.face].d == 40 ? `<p><label><input type="checkbox" data-c="comp" ${cfg.comp ? 'checked' : ''}> Compound indoor (il 10 vale solo nel cerchio interno)</label></p>` : ''}
 <button class="go" data-a="start">Inizia a segnare</button>`}
 
 const val = (a, f) => a.v == 'M' ? 0 : a.v == 'X' ? top_(f) : +a.v;
@@ -184,12 +184,58 @@ ${window.location.origin + window.location.pathname == DROPBOX_REDIRECT_URI ? '<
 ${window.claude ? '<span class="mut">Per stampare o salvare in PDF usa Esporta → PDF nel menu dell’artifact.</span>' : '<button data-a="print">Stampa / PDF</button>'}</div>`
 }
 
-function history_() { return `<h1>Storico</h1>` + (hist.length ? [...hist].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask == o.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`).join('') : '<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>') }
+function historyChart() {
+    const sessions = [...hist].sort((a, b) => a.date.localeCompare(b.date));
+    const series = new Map();
+    sessions.forEach((o, sessionIndex) => {
+        const f = F[o.face], byName = new Map();
+        o.names.forEach((name, i) => {
+            const key = name.trim().toLocaleLowerCase(), arrows = o.data[i]?.flat() || [];
+            if (!key || !arrows.length) return;
+            const player = byName.get(key) || { name: name.trim(), arrows: [] };
+            player.arrows.push(...arrows);
+            byName.set(key, player);
+        });
+        byName.forEach((player, key) => {
+            const playerSeries = series.get(key) || { name: player.name, points: [] };
+            playerSeries.points.push({
+                sessionIndex,
+                average: sum(player.arrows, f) / player.arrows.length,
+                date: o.date
+            });
+            series.set(key, playerSeries);
+        });
+    });
+
+    const players = [...series.values()].sort((a, b) => a.name.localeCompare(b.name));
+    if (!players.some(player => player.points.length)) return '<p class="mut">Non ci sono punteggi da rappresentare nel grafico.</p>';
+
+    const colors = ['#176b87', '#d04437', '#548235', '#8054a2', '#bd7b00', '#247a70', '#b03a73', '#536878'];
+    const width = Math.max(640, sessions.length * 78 + 60), height = 280;
+    const left = 42, right = width - 18, top = 14, bottom = height - 42;
+    const x = index => sessions.length == 1 ? (left + right) / 2 : left + index * (right - left) / (sessions.length - 1);
+    const y = average => bottom - average / 10 * (bottom - top);
+    const grid = Array.from({ length: 6 }, (_, i) => {
+        const value = i * 2, cy = y(value);
+        return `<g><line x1="${left}" y1="${cy}" x2="${right}" y2="${cy}" stroke="var(--line)"/><text x="${left - 8}" y="${cy + 4}" text-anchor="end" fill="var(--mut)">${value}</text></g>`;
+    }).join('');
+    const dates = sessions.map((o, i) => `<text x="${x(i)}" y="${height - 17}" text-anchor="middle" fill="var(--mut)">${new Date(o.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' })}</text>`).join('');
+    const lines = players.map((player, i) => {
+        const color = colors[i % colors.length];
+        const points = player.points.map(point => `${x(point.sessionIndex)},${y(point.average)}`).join(' ');
+        const markers = player.points.map(point => `<circle cx="${x(point.sessionIndex)}" cy="${y(point.average)}" r="4" fill="${color}"><title>${esc(player.name)} — ${new Date(point.date).toLocaleDateString('it-IT')}: ${point.average.toFixed(2).replace('.', ',')}</title></circle>`).join('');
+        return `<g><polyline points="${points}" fill="none" stroke="${color}" stroke-width="2"/>${markers}</g>`;
+    }).join('');
+    const legend = players.map((player, i) => `<span class="history-chart-label"><i style="background:${colors[i % colors.length]}"></i>${esc(player.name)}</span>`).join('');
+
+    return `<section class="history-chart-panel"><h2>Andamento media freccia</h2><p class="mut">Media per sessione, per arciere.</p><div class="history-chart-scroll"><svg class="history-chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Andamento della media freccia per arciere"><title>Andamento della media freccia per arciere</title>${grid}${dates}${lines}</svg></div><div class="history-chart-legend">${legend}</div></section>`;
+}
+function history_() { return `<h1>Storico</h1>` + (hist.length ? historyChart() + [...hist].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask == o.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`).join('') : '<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>') }
 
 function csvData(o) {
     const f = F[o.face], q = s => { s = String(s); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' };
-    let t = 'Data;Tipo;Bersaglio;Distanza;Arciere;Volée;Frecce;Totale;Media\n';
-    o.names.forEach((n, i) => o.data[i].forEach((l, e) => t += [o.date.slice(0, 10), o.mode, f.n, o.dist, n, e + 1, l.map(a => a.v).join(' '), sum(l, f), avg(l, f)].map(q).join(';') + '\n'));
+    let t = ['Data', 'Tipo', 'Bersaglio', 'Distanza', 'Arciere', 'Volée', ...Array.from({ length: o.per }, (_, i) => `Freccia ${i + 1}`), 'Totale', 'Media'].map(q).join(';') + '\n';
+    o.names.forEach((n, i) => o.data[i].forEach((l, e) => t += [o.date.slice(0, 10), o.mode, f.n, o.dist, n, e + 1, ...Array.from({ length: o.per }, (_, arrow) => l[arrow]?.v ?? ''), sum(l, f), avg(l, f)].map(q).join(';') + '\n'));
     return '\ufeff' + t
 }
 async function csv() {
@@ -415,7 +461,7 @@ document.addEventListener('click', e => {
     if (a == 'hist') { view = 'hist'; shown = null }
     if (a == 'mode') { cfg.mode = v; go(2) }
     if (a == 'ok') go(3);
-    if (a == 'face') { cfg.face = v; autoView = null; if (F[v].tri) cfg.per = 3; go(4) }
+    if (a == 'face') { cfg.face = v; autoView = null; if (F[v].tri) cfg.per = 3; if (F[v].d != 40) cfg.comp = false; go(4) }
     if (a == 'start') {
         if (S && !confirmStart) { confirmStart = true; msg = 'C’è una sessione non salvata: premi ancora “Inizia a segnare” per sostituirla.' } else {
             confirmStart = false;

@@ -1,6 +1,6 @@
 # Segnapunti Arco
 
-**Segnapunti Arco** è una webapp leggera per registrare e consultare i punteggi del tiro con l'arco durante allenamenti e gare. Funziona direttamente nel browser, è progettata per smartphone e desktop e non richiede installazione o un backend.
+**Segnapunti Arco** è una webapp leggera per registrare e consultare i punteggi del tiro con l'arco durante allenamenti e gare. Funziona direttamente nel browser, è installabile su smartphone e desktop e, dopo il primo caricamento, può essere usata offline senza un backend.
 
 Demo pubblica: https://emjay79.github.io/Score/
 
@@ -10,13 +10,13 @@ Demo pubblica: https://emjay79.github.io/Score/
 - Gestire fino a 12 arcieri, con nome e società.
 - Scegliere tra i bersagli 122 cm, 80 cm, 80 cm ridotto 5-10, 40 cm indoor e bersaglio triplo verticale.
 - Impostare numero di volée, frecce per volée e distanza.
-- Selezionare la modalità compound indoor, con il 10 conteggiato solo nel cerchio interno.
+- Selezionare la modalità compound indoor per i bersagli da 40 cm, con il 10 conteggiato solo nel cerchio interno.
 - Inserire i punteggi dal tastierino colorato oppure toccando direttamente il bersaglio.
 - Visualizzare totalizzazione, media freccia, progressivo e conteggi di 10, X e M.
 - Correggere le frecce, spostarsi tra gli arcieri e modificare una volée già inserita.
 - Visualizzare la media degli impatti sul bersaglio.
-- Consultare lo storico delle sessioni salvate sul dispositivo.
-- Esportare i dati in CSV o PDF e stampare lo score.
+- Consultare lo storico delle sessioni salvate sul dispositivo e il grafico dell'andamento della media freccia per arciere.
+- Esportare i dati in CSV (una colonna per freccia) o PDF e stampare lo score.
 - Collegare Dropbox per salvare automaticamente CSV e PDF nell'App folder.
 - Usare l'app con tema chiaro o scuro e con layout adattato ai dispositivi mobili.
 
