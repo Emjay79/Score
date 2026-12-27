@@ -15,3 +15,13 @@ Formato: `## YYYY-MM-DD` seguito dall'elenco degli aggiornamenti della giornata.
 - Convertito il registro in formato giornaliero, con tutti gli interventi della giornata raccolti nella stessa sezione.
 - Disabilitate momentaneamente dalla configurazione della nuova sessione le scelte dei bersagli da tiro di campagna 80 cm e 40 cm.
 
+## 2026-12-27
+
+- Dopo la modifica di una volée passata, il segnapunti riprende dall'arciere e dalla volée in cui ci si trovava prima della correzione.
+- Limitato lo score "18 m" alle sessioni impostate a 18 metri.
+- Aggiornata l'informativa privacy: chiariti il permesso Dropbox di sola scrittura e la conservazione temporanea del token in memoria; rimossi gli errori di parentesi su nome ed email.
+- Aggiunti manifest, icone e service worker per rendere l'app installabile e utilizzabile offline, includendo nella cache la libreria PDF.
+- Mostrata l'opzione compound solo con bersagli indoor da 40 cm.
+- Aggiunto allo storico il grafico dell'andamento della media freccia per arciere.
+- Modificato il CSV per esportare ogni freccia in una colonna separata.
+
