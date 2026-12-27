@@ -14,7 +14,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const DROPBOX_APP_KEY = 's2boicb38vbrpz2', DROPBOX_REDIRECT_URI = 'https://emjay79.github.io/Score/', DROPBOX_OAUTH_KEY = 'score-dropbox-oauth';
 let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, timer: true, dist: '18' };
 let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null, dropboxToken = null;
-let historyFilters = { face: 'all', dist: 'all' }, shotTimerAudio = null;
+let historyFilters = { face: 'all', dist: 'all' }, shotTimerAudio = null, screenWakeLock = null, screenWakeLockRequest = null, screenWakeLockFailed = false, screenWakeLockMessage = '';
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
 const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
@@ -132,6 +132,57 @@ function stopShotTimer() {
     store('arco-now', S);
     render();
 }
+function updateScreenWakeLockMessage(message) {
+    screenWakeLockMessage = message;
+    const status = $('screen-wake-lock-status');
+    if (status) status.textContent = message;
+}
+function syncScreenWakeLock() {
+    if (view != 'play' || !S) {
+        screenWakeLockFailed = false;
+        updateScreenWakeLockMessage('');
+        if (screenWakeLock) {
+            const lock = screenWakeLock;
+            screenWakeLock = null;
+            lock.release().catch(e => console.error('Wake Lock release failed', e));
+        }
+        return;
+    }
+    if (document.visibilityState != 'visible' || screenWakeLock || screenWakeLockRequest || screenWakeLockFailed) return;
+    if (!navigator.wakeLock) {
+        screenWakeLockFailed = true;
+        updateScreenWakeLockMessage('Il browser non supporta Wake Lock: lo schermo potrebbe bloccarsi.');
+        return;
+    }
+    try {
+        const request = navigator.wakeLock.request('screen');
+        screenWakeLockRequest = request;
+        request.then(lock => {
+            if (screenWakeLockRequest == request) screenWakeLockRequest = null;
+            if (view != 'play' || !S || document.visibilityState != 'visible') {
+                lock.release().catch(e => console.error('Wake Lock release failed', e));
+                return;
+            }
+            screenWakeLock = lock;
+            updateScreenWakeLockMessage('');
+            lock.addEventListener('release', () => {
+                if (screenWakeLock == lock) screenWakeLock = null;
+                if (view == 'play' && document.visibilityState == 'visible') {
+                    screenWakeLockFailed = false;
+                    requestAnimationFrame(syncScreenWakeLock);
+                }
+            });
+        }).catch(e => {
+            if (screenWakeLockRequest == request) screenWakeLockRequest = null;
+            if (view != 'play' || !S || document.visibilityState != 'visible') return;
+            screenWakeLockFailed = true;
+            updateScreenWakeLockMessage(`Schermo sempre acceso non disponibile: ${e.message}`);
+        });
+    } catch (e) {
+        screenWakeLockFailed = true;
+        updateScreenWakeLockMessage(`Schermo sempre acceso non disponibile: ${e.message}`);
+    }
+}
 const dots = (l, f) => l.map(a => a.x != null ? dot(a.x, a.y + centers(f)[a.s || 0], a.v == 'M' ? '#777' : a.o && a.o != a.v ? '#999' : '#19c37d') : '').join('');
 function fix(l, f) {
     l.forEach(a => a.v = a.o ?? a.v); if (!f.tri) return;
@@ -170,6 +221,7 @@ function play() {
     const score = `<div class="row slots">${Array.from({ length: S.per }, (_, i) => `<span style="${tint(l[i]?.v, f)}">${l[i]?.v ?? ''}</span>`).join('')}<b class="tot">${sum(l, f)}</b></div><p class="mut">Media freccia ${avg(l, f)}</p>`;
     return `${S.input == 'tasti' ? `<h2>${esc(S.names[S.a])}: volée ${S.e + 1} di ${S.ends}</h2>${score}${f.tri ? '<p class="mut">Ogni volée contiene al massimo 3 frecce. Una sola freccia valida per faccia: le altre sulla stessa faccia valgono M.</p>' : ''}` : ''}
 ${timerPanel()}
+<p id="screen-wake-lock-status" class="mut" role="status">${esc(screenWakeLockMessage)}</p>
 <div class="row">${['tasti', 'bersaglio'].map(t => `<button data-a="input" data-v="${t}" aria-pressed="${S.input == t}">${t == 'tasti' ? 'Tastierino' : 'Bersaglio'}</button>`).join('')}</div>
 ${S.input == 'tasti' ? `<p class="keys">${keys(f).map(k => { const s = k == 'X' ? top_(f) : k, c = k == 'M' ? '#bbb' : f.field ? (s > 4 ? '#ffdf2b' : '#222') : COL[s - 1]; return `<button data-a="key" data-v="${k}" style="background:${c};${c == '#222' ? 'color:#fff' : ''}">${k}</button>` }).join('')}</p>`
             : `<p class="mut">Tocca, trascina per correggere: il punteggio appare accanto al punto selezionato. ${f.tri ? 'Lo zoom resta statico sulla faccia selezionata e torna normale appena posizionata la freccia. ' : ''}Fuori dal bersaglio vale M.${f.tri ? ' Solo 3 frecce per volée: una sola freccia valida per faccia, altrimenti vale M.' : ''}</p><div class="target-layout"><aside class="target-score"><h3>${esc(S.names[S.a])}: volée ${S.e + 1}/${S.ends}</h3>${score}${mean ? '<p class="impact-legend"><span aria-hidden="true"></span>Media impatti</p>' : ''}</aside><svg id="tgt" viewBox="${(autoView || box(f)).join(' ')}">${centers(f).map(y => circles(f, y)).join('')}${dots(l, f)}${mean ? meanImpactMarker(mean) : ''}${emptyM(l, f)}<g id="pre"></g></svg></div>`}
@@ -493,6 +545,7 @@ async function finishDropboxAuth() {
 
 function render() {
     $('app').innerHTML = (msg ? `<p role="status"><b>${esc(msg)}</b></p>` : '') + ({ home, play, card, hist: history_ })[view]();
+    syncScreenWakeLock();
     const s = $('tgt'); if (s) {
         let down = false;
         const pre = e => {
@@ -601,3 +654,9 @@ if (S) {
 finishDropboxAuth();
 render();
 setInterval(tickShotTimer, 250);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState == 'visible' && view == 'play') {
+        screenWakeLockFailed = false;
+        syncScreenWakeLock();
+    }
+});

@@ -12,6 +12,7 @@ Demo pubblica: https://emjay79.github.io/Score/
 - Impostare numero di volée, frecce per volée e distanza.
 - Selezionare la modalità compound indoor per i bersagli da 40 cm, con il 10 conteggiato solo nel cerchio interno.
 - Usare un timer di tiro facoltativo negli allenamenti, con segnale acustico e 40 secondi per freccia.
+- Mantenere acceso lo schermo durante l'inserimento dei punteggi, se il browser supporta Wake Lock.
 - Inserire i punteggi dal tastierino colorato oppure toccando direttamente il bersaglio.
 - Visualizzare totalizzazione, media freccia, progressivo e conteggi di 10, X e M.
 - Correggere le frecce, spostarsi tra gli arcieri e modificare una volée già inserita.
