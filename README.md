@@ -15,7 +15,7 @@ Demo pubblica: https://emjay79.github.io/Score/
 - Visualizzare totalizzazione, media freccia, progressivo e conteggi di 10, X e M.
 - Correggere le frecce, spostarsi tra gli arcieri e modificare una volée già inserita.
 - Visualizzare la media degli impatti sul bersaglio.
-- Consultare lo storico delle sessioni salvate sul dispositivo e il grafico dell'andamento della media freccia per arciere.
+- Consultare lo storico delle sessioni salvate sul dispositivo e il grafico dell'andamento della media freccia per arciere, filtrabile per bersaglio e distanza.
 - Esportare i dati in CSV (una colonna per freccia) o PDF e stampare lo score.
 - Collegare Dropbox per salvare automaticamente CSV e PDF nell'App folder.
 - Usare l'app con tema chiaro o scuro e con layout adattato ai dispositivi mobili.

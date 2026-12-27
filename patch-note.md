@@ -24,4 +24,7 @@ Formato: `## YYYY-MM-DD` seguito dall'elenco degli aggiornamenti della giornata.
 - Mostrata l'opzione compound solo con bersagli indoor da 40 cm.
 - Aggiunto allo storico il grafico dell'andamento della media freccia per arciere.
 - Modificato il CSV per esportare ogni freccia in una colonna separata.
+- Dopo una correzione avviata dallo score finale, il pulsante "Conferma volée" riporta allo score invece che all'inserimento.
+- Aggiornata al 27 dicembre 2026 la data di ultimo aggiornamento dell'informativa privacy.
+- Aggiunti filtri per bersaglio e distanza al grafico dello storico, per confrontare sessioni omogenee.
 

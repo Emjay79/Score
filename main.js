@@ -14,6 +14,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const DROPBOX_APP_KEY = 's2boicb38vbrpz2', DROPBOX_REDIRECT_URI = 'https://emjay79.github.io/Score/', DROPBOX_OAUTH_KEY = 'score-dropbox-oauth';
 let cfg = { mode: 'Allenamento', names: [''], face: 'a122', club: '', ends: 10, per: 6, input: 'tasti', comp: false, dist: '18' };
 let S = load('arco-now', null), hist = load('arco-hist', []), view = 'home', msg = '', dl = null, ask = null, shown = null, autoView = null, dropboxToken = null;
+let historyFilters = { face: 'all', dist: 'all' };
 if (window.claude?.use) claude.use('downloads').then(d => { dl = d; render() });
 
 const top_ = f => f.field ? 6 : 10, rings = f => f.field ? 6 : 10;
@@ -185,7 +186,13 @@ ${window.claude ? '<span class="mut">Per stampare o salvare in PDF usa Esporta �
 }
 
 function historyChart() {
-    const sessions = [...hist].sort((a, b) => a.date.localeCompare(b.date));
+    const faces = [...new Set(hist.map(o => o.face))].filter(face => F[face]);
+    const distances = [...new Set(hist.map(o => String(o.dist)))].sort((a, b) => +a - +b);
+    if (!faces.includes(historyFilters.face)) historyFilters.face = 'all';
+    if (!distances.includes(historyFilters.dist)) historyFilters.dist = 'all';
+    const filters = `<div class="row history-chart-filters"><label>Bersaglio <select data-history-filter="face"><option value="all" ${historyFilters.face == 'all' ? 'selected' : ''}>Tutti</option>${faces.map(face => `<option value="${face}" ${historyFilters.face == face ? 'selected' : ''}>${esc(F[face].n)}</option>`).join('')}</select></label><label>Distanza <select data-history-filter="dist"><option value="all" ${historyFilters.dist == 'all' ? 'selected' : ''}>Tutte</option>${distances.map(dist => `<option value="${esc(dist)}" ${historyFilters.dist == dist ? 'selected' : ''}>${esc(dist)} m</option>`).join('')}</select></label></div>`;
+    const sessions = hist.filter(o => (historyFilters.face == 'all' || o.face == historyFilters.face) && (historyFilters.dist == 'all' || String(o.dist) == historyFilters.dist)).sort((a, b) => a.date.localeCompare(b.date));
+    if (!sessions.length) return `<section class="history-chart-panel"><h2>Andamento media freccia</h2>${filters}<p class="mut">Nessuna sessione corrisponde ai filtri selezionati.</p></section>`;
     const series = new Map();
     sessions.forEach((o, sessionIndex) => {
         const f = F[o.face], byName = new Map();
@@ -208,7 +215,7 @@ function historyChart() {
     });
 
     const players = [...series.values()].sort((a, b) => a.name.localeCompare(b.name));
-    if (!players.some(player => player.points.length)) return '<p class="mut">Non ci sono punteggi da rappresentare nel grafico.</p>';
+    if (!players.some(player => player.points.length)) return `<section class="history-chart-panel"><h2>Andamento media freccia</h2>${filters}<p class="mut">Non ci sono punteggi da rappresentare nel grafico.</p></section>`;
 
     const colors = ['#176b87', '#d04437', '#548235', '#8054a2', '#bd7b00', '#247a70', '#b03a73', '#536878'];
     const width = Math.max(640, sessions.length * 78 + 60), height = 280;
@@ -228,7 +235,7 @@ function historyChart() {
     }).join('');
     const legend = players.map((player, i) => `<span class="history-chart-label"><i style="background:${colors[i % colors.length]}"></i>${esc(player.name)}</span>`).join('');
 
-    return `<section class="history-chart-panel"><h2>Andamento media freccia</h2><p class="mut">Media per sessione, per arciere.</p><div class="history-chart-scroll"><svg class="history-chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Andamento della media freccia per arciere"><title>Andamento della media freccia per arciere</title>${grid}${dates}${lines}</svg></div><div class="history-chart-legend">${legend}</div></section>`;
+    return `<section class="history-chart-panel"><h2>Andamento media freccia</h2><p class="mut">Media per sessione, per arciere.</p>${filters}<div class="history-chart-scroll"><svg class="history-chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Andamento della media freccia per arciere"><title>Andamento della media freccia per arciere</title>${grid}${dates}${lines}</svg></div><div class="history-chart-legend">${legend}</div></section>`;
 }
 function history_() { return `<h1>Storico</h1>` + (hist.length ? historyChart() + [...hist].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="row" style="margin:8px 0"><button data-a="open" data-v="${o.id}">${new Date(o.date).toLocaleDateString('it-IT')}, ${o.mode}, ${F[o.face].n}: ${esc(o.names.join(', '))}</button><button data-a="del" data-v="${o.id}">${ask == o.id ? 'Conferma eliminazione' : 'Elimina'}</button></div>`).join('') : '<p>Nessuna sessione salvata. Completa uno score e premi “Salva nello storico”.</p>') }
 
@@ -442,6 +449,7 @@ function render() {
 
 document.addEventListener('change', e => {
     const t = e.target;
+    if (t.dataset.historyFilter) { historyFilters[t.dataset.historyFilter] = t.value; render(); return }
     if (t.id == 'np') { const n = Math.min(12, Math.max(1, +t.value || 1)); cfg.names = Array.from({ length: n }, (_, i) => cfg.names[i] || ''); render() }
     if (t.dataset.c) {
         cfg[t.dataset.c] = t.type == 'checkbox' ? t.checked : t.value;
@@ -476,14 +484,19 @@ document.addEventListener('click', e => {
     if (a == 'undo') { cur().pop(); fix(cur(), F[S.face]); autoView = null }
     if (a == 'next') {
         autoView = null;
-        if (S.editReturn) { S.a = S.editReturn.a; S.e = S.editReturn.e; delete S.editReturn }
+        if (S.editReturn) {
+            const { a, e, view: returnView } = S.editReturn;
+            S.a = a; S.e = e;
+            if (returnView) view = returnView;
+            delete S.editReturn;
+        }
         else if (S.a < S.names.length - 1) S.a++;
         else if (S.e < S.ends - 1) { S.a = 0; S.e++ }
         else view = 'card'
     }
     if (a == 'prev') { autoView = null; if (S.a) S.a--; else if (S.e) { S.e--; S.a = S.names.length - 1 } }
     if (a == 'card') { view = 'card'; shown = null }
-    if (a == 'edit') { if (!S.editReturn) S.editReturn = { a: S.a, e: S.e }; [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
+    if (a == 'edit') { if (!S.editReturn) S.editReturn = { a: S.a, e: S.e, view }; [S.a, S.e] = v.split(',').map(Number); view = 'play'; autoView = null }
     if (a == 'save') { delete S.editReturn; const h = [...hist.filter(o => o.id != S.id), S]; if (store('arco-hist', h)) { hist = h; S = null; view = 'hist'; msg = 'Sessione salvata.' } else msg = 'Salvataggio non riuscito: esporta il CSV per non perdere i dati.' }
     if (a == 'open') { shown = hist.find(o => o.id == v); view = 'card' }
     if (a == 'del') { if (ask == v) { hist = hist.filter(o => o.id != v); store('arco-hist', hist); ask = null } else ask = v }

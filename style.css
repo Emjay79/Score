@@ -909,6 +909,16 @@ button:not(.go):not([aria-pressed=true]):hover {
     margin-top: 0
 }
 
+.history-chart-filters {
+    margin: 8px 0 12px
+}
+
+.history-chart-filters label {
+    display: flex;
+    align-items: center;
+    gap: 6px
+}
+
 .history-chart-scroll {
     overflow-x: auto
 }
